@@ -9,7 +9,7 @@ All names, entity IDs and data here are examples.
 ## What it does
 
 - **Calendar:** today's events on the Home screen, with a Today page for the next few days. Events with "private" in the title never show.
-- **Locations:** place, distance and drive time home for two adults.
+- **Locations:** place, distance and drive time home for two adults. Needs the [Companion app](#family-locator) on both phones.
 - **Chores:** each kid has her own page with an optional PIN. Routines award points right away; bigger chores wait for a parent to approve from a phone notification.
 - **Points and prizes:** kids save points for prizes you set.
 - **Streaks:** finishing half of the day's routines keeps a streak alive, and finishing all of them earns a bonus. Both amounts are adjustable.
@@ -64,6 +64,75 @@ Waveshare ESP32-S3-Touch-LCD-7B (7-inch, 1024x600, Type B)
 | `sensor.cellar_sensor_*`, `sensor.crawlspace_sensor_*`, `binary_sensor.crawlspace_vent_condensation_risk` | Cellar and crawlspace sensors |
 | `climate.downstairs_thermostat`, `climate.upstairs_thermostat` | Thermostats |
 
+## Family locator
+
+The two adult cards depend on the [Home Assistant Companion app](https://companion.home-assistant.io/) on each adult's phone. The app sends location and phone status to Home Assistant, and the package turns that into the short lines of text the screen shows. The example uses one Android phone (Jack) and one iPhone (Emma).
+
+### What the screen shows
+
+| On the screen | Where | Comes from |
+|---|---|---|
+| Place: "Home", a zone name, or a street address | Home | `person` entity, then the geocoded location sensor when away from every zone |
+| Since: when they arrived or left | Home, details | `person` entity |
+| Distance and direction | Home; distance also on details | Proximity integration |
+| ETA home | Home, details | Waze Travel Time integration |
+| Full street address | Details | Geocoded location sensor |
+| Battery level and charging | Details | Battery sensors |
+| Time since the last location update | Details | `device_tracker` entity |
+| Ringer or call status (Android), Focus status (iPhone) | Details | Phone status sensors |
+
+"Details" is the page that opens when you tap an adult's card.
+
+### Phone sensors to turn on
+
+In the Companion app, open its settings and find the sensor list. Some sensors are off until you enable them.
+
+| Data | Android (Jack) | iPhone (Emma) |
+|---|---|---|
+| Location | `device_tracker.jack_phone` | `device_tracker.emma_iphone` |
+| Street address | `sensor.jack_phone_geocoded_location` | `sensor.emma_iphone_geocoded_location` |
+| Battery | `sensor.jack_phone_battery_level` | `sensor.emma_iphone_battery_level` |
+| Charging | `binary_sensor.jack_phone_is_charging` | `sensor.emma_iphone_battery_state` |
+| Phone status | `sensor.jack_phone_phone_state`, `sensor.jack_phone_ringer_mode` | `binary_sensor.emma_iphone_focus`, `sensor.emma_iphone_focus_name` (optional) |
+
+Allow location access **all the time** (Android) or **Always** (iPhone), or the cards go stale when the app is closed. Phone status needs extra permission: Phone on Android, Focus on iPhone.
+
+**Two phones of the same type?** In `ha_family_board.yaml`, copy the matching person's `battery` and `reach` sensors and change the names.
+
+### Set up the rest in Home Assistant
+
+1. **People:** under **Settings > People**, assign each phone's `device_tracker` to its person.
+2. **Zones:** add places like work and school. The screen shows the zone's name instead of a street address.
+3. **Proximity:** add the integration for your Home zone and track both people. This creates `sensor.home_jack_distance` and `sensor.home_jack_direction_of_travel`.
+4. **Waze Travel Time:** add one entry per adult, from `person.jack` to `zone.home`, named so the entity is `sensor.waze_jack_to_home`. The package refreshes it every 3 minutes while that person is away.
+
+### What is shared, and with whom
+
+- **Home Assistant** receives exact coordinates, the street address, battery level and phone status. It also keeps a history of them.
+- **The screen** receives only the finished text: place, address, distance, ETA, battery and status. It never receives coordinates.
+- **Waze** receives each person's location and your home location to work out the drive time. Leave this integration out if you don't want that; the ETA then shows `--`.
+- **Google or Apple** may be involved in turning coordinates into a street address, because the phone's own address lookup does that step.
+- **Call details are never read.** The Android sensor says only whether the phone is idle, ringing or on a call.
+
+### Share less
+
+- **Ask first.** Everyone tracked should know what is shown and agree to it.
+- **Hide addresses:** make these two changes in `ha_family_board.yaml`, for each adult. No reflash needed.
+  - In `FL Jack address`, replace the whole `state:` with `state: "Address hidden"`.
+  - In `FL Jack place`, replace the `{% elif s == 'not_home' %}` line with `{% elif s == 'not_home' %}Away`. Zone names still show.
+- **Hide phone status:** turn off the phone state, ringer and Focus sensors in the app.
+- **Keep it out of history:** add this to `configuration.yaml`, or add the lines to your existing `recorder:` block.
+  ```yaml
+  recorder:
+    exclude:
+      entity_globs:
+        - sensor.fl_*
+        - sensor.*_geocoded_location
+      entities:
+        - device_tracker.jack_phone
+        - device_tracker.emma_iphone
+  ```
+
 ## Editing chores and prizes
 
 The starting list loads once, on the first restart. After that, nothing here needs a reflash.
@@ -80,7 +149,7 @@ If you renamed the kids, rename them in this file too.
 
 ## Privacy
 
-- The screen shows where people are to anyone standing in front of it.
+- The screen shows where people are to anyone standing in front of it. See [What is shared, and with whom](#what-is-shared-and-with-whom).
 - The PINs keep siblings out of each other's pages. They are stored as plain text in Home Assistant and are not real security.
 - Before sharing your own version, remove names, phone entity IDs, calendar IDs (they often contain an email address) and `secrets.yaml`.
 
