@@ -1,0 +1,1673 @@
+# Family Board - the ONE Home Assistant package
+# Goes in Home Assistant: /config/package/ha_family_board.yaml  (same level as configuration.yaml's "package" folder)
+# NOT an ESPHome file. The screen's file is family-board.yaml, which lives only in ESPHome Device Builder.
+# Names and entity IDs are examples: see "Change these to yours" in README.md.
+#
+# configuration.yaml needs:
+#   homeassistant:
+#     packages: !include_dir_named package
+#
+# Part 1: sensor.fl_jack_* / sensor.fl_emma_*  (who's where)
+# Part 2: chores, prizes, points, streaks, parent approvals
+#
+# The chore and prize lists are NOT in this file. Edit them in Home Assistant:
+#   Home Dashboard > Chores > Edit chores and prizes
+# This file only sets up 24 chore slots (c01-c24) and 12 prize slots (p01-p12), and fills them
+# with the starting list one time, the first time Home Assistant starts with it.
+
+template:
+  - sensor:
+      # ---------- Jack ----------
+      - name: "FL Jack place"
+        unique_id: fl_jack_place
+        state: >
+          {% set s = states('person.jack') %}
+          {% if s == 'home' %}Home
+          {% elif s == 'not_home' %}{{ states('sensor.jack_phone_geocoded_location').replace('\n', ', ').split(',')[0] }}
+          {% else %}{{ s.split(' - ')[0] }}{% endif %}
+      - name: "FL Jack address"
+        unique_id: fl_jack_address
+        state: >
+          {{ states('sensor.jack_phone_geocoded_location').replace('\n', ', ')
+             .replace(', USA', '').replace(', United States', '') | truncate(250) }}
+      - name: "FL Jack distance"
+        unique_id: fl_jack_distance
+        state: >
+          {% set e = 'sensor.home_jack_distance' %}
+          {% set d = states(e) | float(none) %}
+          {% set u = state_attr(e, 'unit_of_measurement') %}
+          {% if d is none %}--
+          {% else %}{{ '%.1f mi' | format(d / 5280 if u == 'ft' else d / 1609.34 if u == 'm' else d * 0.6214 if u == 'km' else d) }}{% endif %}
+      - name: "FL Jack direction"
+        unique_id: fl_jack_direction
+        state: >
+          {% set dir = states('sensor.home_jack_direction_of_travel') %}
+          {% set m = states('sensor.waze_jack_to_home') %}
+          {% if is_state('person.jack', 'home') %}at home
+          {% elif dir == 'towards' and m | is_number %}home ~{{ (now() + timedelta(minutes=m | float)).strftime('%-I:%M %p') }}
+          {% else %}{{ {'towards': 'heading home', 'away_from': 'heading away',
+                        'stationary': 'stopped', 'arrived': 'arrived'}.get(dir, '--') }}{% endif %}
+      - name: "FL Jack ETA"
+        unique_id: fl_jack_eta
+        state: >
+          {% set m = states('sensor.waze_jack_to_home') %}
+          {% if is_state('person.jack', 'home') or not m | is_number %}--
+          {% elif is_state('sensor.home_jack_direction_of_travel', 'towards') %}~{{ (now() + timedelta(minutes=m | float)).strftime('%-I:%M %p') }}
+          {% else %}{{ m | float | round(0) | int }} min{% endif %}
+      - name: "FL Jack battery"
+        unique_id: fl_jack_battery
+        state: >
+          {% set b = states('sensor.jack_phone_battery_level') %}
+          {% if b | is_number %}{{ b }}%{{ ' charging' if is_state('binary_sensor.jack_phone_is_charging', 'on') else '' }}{% else %}--{% endif %}
+      - name: "FL Jack updated"
+        unique_id: fl_jack_updated
+        state: >
+          {% set t = states.device_tracker.jack_phone %}
+          {% set m = ((now() - t.last_updated).total_seconds() / 60) | int if t else none %}
+          {% if m is none %}--
+          {% elif m < 1 %}just now
+          {% elif m < 60 %}{{ m }} min ago
+          {% elif m < 1440 %}{{ m // 60 }} h ago
+          {% else %}{{ m // 1440 }} d ago{% endif %}
+      - name: "FL Jack reach"
+        unique_id: fl_jack_reach
+        state: >
+          {% set p = states('sensor.jack_phone_phone_state') %}
+          {% if p == 'offhook' %}On a call
+          {% elif p == 'ringing' %}Phone ringing
+          {% else %}{{ {'normal': 'Ringer on', 'vibrate': 'Ringer on vibrate', 'silent': 'Ringer silent'}
+                       .get(states('sensor.jack_phone_ringer_mode'), 'Ringer --') }}{% endif %}
+      # ---------- Emma ----------
+      - name: "FL Emma place"
+        unique_id: fl_emma_place
+        state: >
+          {% set s = states('person.emma') %}
+          {% if s == 'home' %}Home
+          {% elif s == 'not_home' %}{{ states('sensor.emma_iphone_geocoded_location').replace('\n', ', ').split(',')[0] }}
+          {% else %}{{ s.split(' - ')[0] }}{% endif %}
+      - name: "FL Emma address"
+        unique_id: fl_emma_address
+        state: >
+          {{ states('sensor.emma_iphone_geocoded_location').replace('\n', ', ')
+             .replace(', USA', '').replace(', United States', '') | truncate(250) }}
+      - name: "FL Emma distance"
+        unique_id: fl_emma_distance
+        state: >
+          {% set e = 'sensor.home_emma_distance' %}
+          {% set d = states(e) | float(none) %}
+          {% set u = state_attr(e, 'unit_of_measurement') %}
+          {% if d is none %}--
+          {% else %}{{ '%.1f mi' | format(d / 5280 if u == 'ft' else d / 1609.34 if u == 'm' else d * 0.6214 if u == 'km' else d) }}{% endif %}
+      - name: "FL Emma direction"
+        unique_id: fl_emma_direction
+        state: >
+          {% set dir = states('sensor.home_emma_direction_of_travel') %}
+          {% set m = states('sensor.waze_emma_to_home') %}
+          {% if is_state('person.emma', 'home') %}at home
+          {% elif dir == 'towards' and m | is_number %}home ~{{ (now() + timedelta(minutes=m | float)).strftime('%-I:%M %p') }}
+          {% else %}{{ {'towards': 'heading home', 'away_from': 'heading away',
+                        'stationary': 'stopped', 'arrived': 'arrived'}.get(dir, '--') }}{% endif %}
+      - name: "FL Emma ETA"
+        unique_id: fl_emma_eta
+        state: >
+          {% set m = states('sensor.waze_emma_to_home') %}
+          {% if is_state('person.emma', 'home') or not m | is_number %}--
+          {% elif is_state('sensor.home_emma_direction_of_travel', 'towards') %}~{{ (now() + timedelta(minutes=m | float)).strftime('%-I:%M %p') }}
+          {% else %}{{ m | float | round(0) | int }} min{% endif %}
+      - name: "FL Emma battery"
+        unique_id: fl_emma_battery
+        state: >
+          {% set b = states('sensor.emma_iphone_battery_level') %}
+          {% if b | is_number %}{{ b }}%{{ ' charging' if is_state('sensor.emma_iphone_battery_state', 'Charging') else '' }}{% else %}--{% endif %}
+      - name: "FL Emma updated"
+        unique_id: fl_emma_updated
+        state: >
+          {% set t = states.device_tracker.emma_iphone %}
+          {% set m = ((now() - t.last_updated).total_seconds() / 60) | int if t else none %}
+          {% if m is none %}--
+          {% elif m < 1 %}just now
+          {% elif m < 60 %}{{ m }} min ago
+          {% elif m < 1440 %}{{ m // 60 }} h ago
+          {% else %}{{ m // 1440 }} d ago{% endif %}
+      - name: "FL Emma reach"
+        unique_id: fl_emma_reach
+        state: >
+          {% set n = states('sensor.emma_iphone_focus_name') %}
+          {% if is_state('binary_sensor.emma_iphone_focus', 'on') %}Focus on{{ ': ' ~ n if n | trim not in ['', 'unknown', 'unavailable'] else '' }}
+          {% elif is_state('binary_sensor.emma_iphone_focus', 'off') %}Focus off
+          {% else %}Focus --{% endif %}
+
+  # Arrival time for Jack: changes only when the zone changes, and survives restarts.
+  - triggers:
+      - trigger: state
+        entity_id: person.jack
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+      - trigger: homeassistant    # fills the value in on first install
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: "FL Jack since"
+        unique_id: fl_jack_since
+        state: >
+          {% if trigger.platform != 'state' and this.state not in ['unknown', 'unavailable', ''] %}{{ this.state }}
+          {% else %}{{ as_timestamp(states.person.jack.last_changed) | timestamp_custom('%-I:%M %p') }}{% endif %}
+
+  # Arrival time for Emma: changes only when the zone changes, and survives restarts.
+  - triggers:
+      - trigger: state
+        entity_id: person.emma
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+      - trigger: homeassistant    # fills the value in on first install
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: "FL Emma since"
+        unique_id: fl_emma_since
+        state: >
+          {% if trigger.platform != 'state' and this.state not in ['unknown', 'unavailable', ''] %}{{ this.state }}
+          {% else %}{{ as_timestamp(states.person.emma.last_changed) | timestamp_custom('%-I:%M %p') }}{% endif %}
+
+  # ---------- Chores ----------
+  - sensor:
+      - name: Chore catalog
+        unique_id: chore_catalog
+        icon: mdi:clipboard-list
+        state: "{{ states.input_text | selectattr('entity_id', 'search', 'input_text.chore_c') | rejectattr('state', 'in', ['', 'unknown', 'unavailable']) | list | count }}"
+        attributes:
+          # Built from the edit page. k = slot, n = name, t = r (routine) or a (needs approval),
+          # f = d (daily) / w (weekly) / n (as needed), j / l = points (none = not her chore),
+          # s = solo (locks for both), c = cooldown hours, m = max per day (per week if weekly),
+          # days = weekdays a routine counts toward the streak (0 = Monday); none = every day.
+          chores: >
+            {% set ns = namespace(l=[]) %}
+            {% for i in range(1, 25) %}
+              {% set k = 'c%02d' | format(i) %}
+              {% set raw = states('input_text.chore_' ~ k ~ '_name') %}
+              {% set n = '' if raw in ['unknown', 'unavailable'] else raw | replace('\u2019', "'") | regex_replace('[^ -~]', '') | replace('|', '/') | replace('^', '') | trim %}
+              {% if n %}
+                {% set j = states('input_number.chore_' ~ k ~ '_j') | int(0) %}
+                {% set l = states('input_number.chore_' ~ k ~ '_l') | int(0) %}
+                {% set r = states('input_select.chore_' ~ k ~ '_repeat') %}
+                {% set ns.l = ns.l + [{'k': k, 'n': n,
+                  't': 'a' if is_state('input_select.chore_' ~ k ~ '_type', 'Needs approval') else 'r',
+                  'f': 'w' if r == 'Weekly' else 'n' if r == 'As needed' else 'd',
+                  'j': j if j > 0 else none, 'l': l if l > 0 else none,
+                  'days': [0, 1, 2, 3, 4] if r == 'School days (Mon-Fri)' else [6, 0, 1, 2, 3] if r == 'School nights (Sun-Thu)' else none,
+                  's': is_state('input_select.chore_' ~ k ~ '_who', 'Solo'),
+                  'c': states('input_number.chore_' ~ k ~ '_cool') | float(0),
+                  'm': [states('input_number.chore_' ~ k ~ '_max') | int(1), 1] | max}] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.l }}
+
+      - name: Chores Jenny status
+        unique_id: chores_j_status
+        icon: mdi:format-list-checks
+        # How many she has done. The "board" attribute is what the wall screen draws: "v2|" then
+        # per chore: state, type (r/a), slot, points, reopen time (or "Done"), "^", name.
+        # State: T = open, P = waiting for a parent, D = done, C = cooling down, X = max reached.
+        state: >
+          {% set ns = namespace(d=0) %}
+          {% for c in state_attr('sensor.chore_catalog', 'chores') or [] if c.j is not none and is_state('input_select.chore_j_' ~ c.k, 'done') %}
+            {% set ns.d = ns.d + 1 %}
+          {% endfor %}{{ ns.d }}
+        attributes:
+          board: >
+            {% set ns = namespace(s='v2|') %}
+            {% for t in ['r', 'a'] %}{% for c in state_attr('sensor.chore_catalog', 'chores') or [] if c.t == t and c.j is not none %}
+              {% set st = states('input_select.chore_' ~ 'j' ~ '_' ~ c.k) %}
+              {% set cnt = (states('input_number.chore_' ~ c.k ~ '_n_j') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_l') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_p') | int(0)) if c.s else states('input_number.chore_' ~ c.k ~ '_n_' ~ 'j') | int(0) %}
+              {% set u = as_timestamp(states('input_datetime.chore_' ~ c.k ~ '_until_' ~ 'j'), 0) %}
+              {% set cool = c.c > 0 and now().timestamp() < u %}
+              {% set e = 'P' if st == 'pending' else ('D' if st == 'done' else 'X') if cnt >= c.m else ('D' if st == 'done' else 'C') if cool else 'T' %}
+              {% set same = (u | timestamp_custom('%Y%m%d')) == now().strftime('%Y%m%d') %}
+              {% set tag = 'Done' if e == 'X' else (u | timestamp_custom('%-I:%M %p' if same else '%a %-I:%M %p')) if e in ['C', 'D'] and cool and cnt < c.m else '' %}
+              {% set ns.s = ns.s ~ e ~ t ~ c.k[1:] ~ '%02d' | format([c.j, 99] | min) ~ tag ~ '^' ~ c.n ~ '|' %}
+            {% endfor %}{% endfor %}{{ ns.s }}
+          # Home screen card: v1|done|total|line under the bar. Same rules as the nightly streak.
+          progress: >
+            {% set ns = namespace(d=0, t=0) %}
+            {% for c in state_attr('sensor.chore_catalog', 'chores') or []
+                 if c.t == 'r' and c.f == 'd' and not c.s and c.j is not none and (c.days is none or (now().weekday() in c.days and not is_state('input_boolean.chore_school_break', 'on'))) %}
+              {% set ns.t = ns.t + 1 %}
+              {% if is_state('input_select.chore_j_' ~ c.k, 'done') %}{% set ns.d = ns.d + 1 %}{% endif %}
+            {% endfor %}
+            {% set need = [1, (ns.t * states('input_number.chore_streak_goal') | float(50) / 100) | round(0, 'ceil') | int] | max %}
+            {% set bonus = states('input_number.chore_perfect_bonus') | int(0) %}
+            {{ 'v1|' ~ ns.d ~ '|' ~ ns.t ~ '|' ~ ('No routines today' if ns.t == 0 else 'All done!' ~ (' +' ~ bonus ~ ' tonight' if bonus > 0 else '') if ns.d == ns.t
+               else (need - ns.d) ~ ' more to keep streak' if ns.d < need
+               else 'Streak safe! ' ~ (ns.t - ns.d) ~ (' for +' ~ bonus if bonus > 0 else ' left')) }}
+
+      - name: Chores Lucy status
+        unique_id: chores_l_status
+        icon: mdi:format-list-checks
+        # How many she has done. The "board" attribute is what the wall screen draws: "v2|" then
+        # per chore: state, type (r/a), slot, points, reopen time (or "Done"), "^", name.
+        # State: T = open, P = waiting for a parent, D = done, C = cooling down, X = max reached.
+        state: >
+          {% set ns = namespace(d=0) %}
+          {% for c in state_attr('sensor.chore_catalog', 'chores') or [] if c.l is not none and is_state('input_select.chore_l_' ~ c.k, 'done') %}
+            {% set ns.d = ns.d + 1 %}
+          {% endfor %}{{ ns.d }}
+        attributes:
+          board: >
+            {% set ns = namespace(s='v2|') %}
+            {% for t in ['r', 'a'] %}{% for c in state_attr('sensor.chore_catalog', 'chores') or [] if c.t == t and c.l is not none %}
+              {% set st = states('input_select.chore_' ~ 'l' ~ '_' ~ c.k) %}
+              {% set cnt = (states('input_number.chore_' ~ c.k ~ '_n_j') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_l') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_p') | int(0)) if c.s else states('input_number.chore_' ~ c.k ~ '_n_' ~ 'l') | int(0) %}
+              {% set u = as_timestamp(states('input_datetime.chore_' ~ c.k ~ '_until_' ~ 'l'), 0) %}
+              {% set cool = c.c > 0 and now().timestamp() < u %}
+              {% set e = 'P' if st == 'pending' else ('D' if st == 'done' else 'X') if cnt >= c.m else ('D' if st == 'done' else 'C') if cool else 'T' %}
+              {% set same = (u | timestamp_custom('%Y%m%d')) == now().strftime('%Y%m%d') %}
+              {% set tag = 'Done' if e == 'X' else (u | timestamp_custom('%-I:%M %p' if same else '%a %-I:%M %p')) if e in ['C', 'D'] and cool and cnt < c.m else '' %}
+              {% set ns.s = ns.s ~ e ~ t ~ c.k[1:] ~ '%02d' | format([c.l, 99] | min) ~ tag ~ '^' ~ c.n ~ '|' %}
+            {% endfor %}{% endfor %}{{ ns.s }}
+          # Home screen card: v1|done|total|line under the bar. Same rules as the nightly streak.
+          progress: >
+            {% set ns = namespace(d=0, t=0) %}
+            {% for c in state_attr('sensor.chore_catalog', 'chores') or []
+                 if c.t == 'r' and c.f == 'd' and not c.s and c.l is not none and (c.days is none or (now().weekday() in c.days and not is_state('input_boolean.chore_school_break', 'on'))) %}
+              {% set ns.t = ns.t + 1 %}
+              {% if is_state('input_select.chore_l_' ~ c.k, 'done') %}{% set ns.d = ns.d + 1 %}{% endif %}
+            {% endfor %}
+            {% set need = [1, (ns.t * states('input_number.chore_streak_goal') | float(50) / 100) | round(0, 'ceil') | int] | max %}
+            {% set bonus = states('input_number.chore_perfect_bonus') | int(0) %}
+            {{ 'v1|' ~ ns.d ~ '|' ~ ns.t ~ '|' ~ ('No routines today' if ns.t == 0 else 'All done!' ~ (' +' ~ bonus ~ ' tonight' if bonus > 0 else '') if ns.d == ns.t
+               else (need - ns.d) ~ ' more to keep streak' if ns.d < need
+               else 'Streak safe! ' ~ (ns.t - ns.d) ~ (' for +' ~ bonus if bonus > 0 else ' left')) }}
+
+  # ---------- Wall screen look ----------
+  # Last time the backyard rain gauge went up
+  - triggers:
+      - trigger: state
+        entity_id: sensor.weather_station_rain_total
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.from_state is not none and trigger.to_state is not none and is_number(trigger.from_state.state) and is_number(trigger.to_state.state) and trigger.to_state.state | float > trigger.from_state.state | float }}"
+    sensor:
+      - name: Family Board last rain
+        unique_id: family_board_last_rain
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+
+  # Weather right now: backyard sensor for temperature, wind and rain; the forecast for the sky.
+  # If the backyard sensor has not been heard for 5 minutes, the forecast is used for everything.
+  # Rain counts for 30 minutes after the gauge last moved. Windy = 12 mph average (ends below 9).
+  - sensor:
+      - name: Family Board weather now
+        unique_id: family_board_weather_now
+        icon: mdi:weather-partly-cloudy
+        state: >
+          {% set was = this.state | default('') %}
+          {% set w = states('weather.forecast_home') %}
+          {% set k = states['sensor.weather_station_temperature'] %}
+          {% set live = k is not none and (now() - k.last_reported).total_seconds() < 300 %}
+          {% set ft = state_attr('weather.forecast_home', 'temperature') | float(50) %}
+          {% set t = states('sensor.weather_station_temperature') | float(ft) if live else ft %}
+          {% set fw = state_attr('weather.forecast_home', 'wind_speed') | float(0) %}
+          {% set wind = states('sensor.family_board_wind_average') | float(fw) if live else fw %}
+          {% set wet = now().timestamp() - (as_timestamp(states('sensor.family_board_last_rain'), 0) or 0) < 1800 %}
+          {% set night = is_state('sun.sun', 'below_horizon') %}
+          {% if w in ['lightning', 'lightning-rainy'] %}storm
+          {% elif w == 'snowy' or (w == 'snowy-rainy' and t <= 34) %}snowing
+          {% elif w == 'pouring' %}pouring
+          {% elif wet or w in ['rainy', 'hail', 'snowy-rainy'] %}rain
+          {% elif wind >= (9 if was == 'windy' else 12) or w in ['windy', 'windy-variant'] %}windy
+          {% elif t <= (34 if was[:8] == 'freezing' else 32) %}{{ 'freezing_night' if night else 'freezing' }}
+          {% elif w in ['cloudy', 'fog'] %}{{ 'cloudy_night' if night else 'cloudy' }}
+          {% elif w == 'partlycloudy' %}{{ 'partly_night' if night else 'partly' }}
+          {% elif w in ['sunny', 'clear-night'] %}{{ 'clear' if night else 'sunny' }}
+          {% else %}unknown{% endif %}
+
+  # The same, but it only changes once new weather has held for 10 minutes
+  - triggers:
+      - trigger: state
+        entity_id: sensor.family_board_weather_now
+        not_to: [unknown, unavailable]
+        for: "00:10:00"
+      - trigger: state            # first reading after a restart
+        entity_id: sensor.family_board_weather_now
+        from: [unknown, unavailable]
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: Family Board weather
+        unique_id: family_board_weather
+        icon: mdi:weather-partly-cloudy
+        state: >
+          {% set n = states('sensor.family_board_weather_now') %}
+          {{ n if n not in ['unknown', 'unavailable'] else this.state | default('unknown') }}
+
+  - sensor:
+      # Which season the wall screen is in, from the "Wall screen theme" setting and the date
+      - name: Family Board easter countdown
+        unique_id: family_board_easter
+        icon: mdi:egg-easter
+        unit_of_measurement: d
+        state: >
+            {% set ns = namespace(d=none) %}
+            {% for y in [now().year, now().year + 1] if ns.d is none %}
+              {% set a = y % 19 %}{% set b = y // 100 %}{% set c = y % 100 %}
+              {% set h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30 %}
+              {% set l = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7 %}
+              {% set m = (a + 11 * h + 22 * l) // 451 %}
+              {% set n = h + l - 7 * m + 114 %}
+              {% set e = (now().replace(year=y, month=n // 31, day=n % 31 + 1).date() - now().date()).days %}
+              {% if e >= 0 %}{% set ns.d = e %}{% endif %}
+            {% endfor %}{{ ns.d }}
+      - name: Family Board season
+        unique_id: family_board_season
+        icon: mdi:calendar-star
+        state: >
+          {% set s = states('input_select.family_board_theme') %}
+          {% set m = now().month %}{% set d = now().day %}
+          {% if s == 'Christmas' %}snow
+          {% elif s == 'Christmas without snow' %}nosnow
+          {% elif s == "New Year's" %}newyear
+          {% elif s == "Valentine's Day" %}valentine
+          {% elif s == 'Easter' %}easter
+          {% elif s == 'Standard' %}standard
+          {% elif s == 'Weather' %}weather
+          {% elif m == 12 and d <= 25 %}snow
+          {% elif m == 12 or (m == 1 and d == 1) %}newyear
+          {% elif m == 2 and 7 <= d <= 14 %}valentine
+          {% elif states('sensor.family_board_easter_countdown') | int(99) <= 7 %}easter
+          {% else %}weather{% endif %}
+      # National Weather Service WARNING in effect here (watches and advisories are left out)
+      - name: Family Board weather warning
+        unique_id: family_board_weather_warning
+        icon: mdi:alert
+        state: >
+            {% set ns = namespace(t='', r=-1) %}
+            {% for a in state_attr('sensor.weather_alerts', 'alerts') or []
+               if a.event | default('') is search('Warning$') and a.status | default('Actual') == 'Actual' and a.messageType | default('') != 'Cancel' %}
+              {% set e = as_timestamp(a.endsExpires | default(''), 0) or as_timestamp(a.expires | default(''), 0) %}
+              {% set r = 3 if 'Tornado' in a.event else 2 if a.event is search('Thunderstorm|Flash Flood') else 1 %}
+              {% if e > now().timestamp() and r > ns.r %}
+                {% set ns.r = r %}
+                {% set ns.t = a.event ~ ' until ' ~ (e | timestamp_custom('%-I:%M %p' if e | timestamp_custom('%j') == now().strftime('%j') else '%a %-I:%M %p')) %}
+              {% endif %}
+            {% endfor %}{{ ns.t }}
+      # What the screen listens to
+      - name: Family Board theme
+        unique_id: family_board_theme
+        icon: mdi:palette
+        state: "{{ states('sensor.family_board_season') }}"
+        attributes:
+          # Wall screen looks: change a color here and reload templates; no reflash needed.
+          # page | adult cards | kid cards | chore buttons | soft text | Back links | 4 light colors or - | hats 0/1
+          # | shape (none snow confetti rain leaves hearts eggs stars clouds) | how many, 24 at most | 3 shape colors
+          # | weather icon (s sun, m moon, c cloud, r rain, n snow, b bolt, w wind) | flags
+          look: >
+            {% set looks = {
+              'snow': '07211A|15402F|6B1722|5C1520|E3CF9A|4FA3FF|FF4D4D,FFC94D,4DD37A,5DB4FF|1|snow|14|FFFFFF|FFFFFF|FFFFFF||',
+              'nosnow': '07211A|15402F|6B1722|5C1520|E3CF9A|4FA3FF|FF4D4D,FFC94D,4DD37A,5DB4FF|1|none|0|FFFFFF|FFFFFF|FFFFFF||',
+              'newyear': '070B1F|16214A|2A2458|1E2B5E|E8C872|7FB6FF|F5C542,E6E9F0,F5C542,AEB9D6|0|confetti|14|F5C542|E6E9F0|8FB3FF||y',
+              'valentine': '2B0A18|5A1732|7A1F45|6A1B3C|F7BFD0|FF9EB5|FF6B8B,FFFFFF,FF9EB5,E0457B|0|hearts|10|FF6B8B|FF9EB5|FFD9E2||',
+              'easter': '2F3A66|4A5692|6B4A8C|4F5C9A|E6E0FF|BCD8FF|FFC1DC,BFE8C6,FFF0A8,BCD8FF|0|eggs|9|FFC1DC|BFE8C6|FFF0A8||',
+              'standard': '0F1419|1C232B|1C232B|1C232B|9AA7B4|4FA3FF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF||',
+              'sunny': '1A73BC|0E4F87|0E4F87|0E4F87|FFE08A|FFFFFF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF|s|',
+              'partly': '2A6BA3|17497A|17497A|17497A|F5DD9A|FFFFFF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF|sc|',
+              'clear': '0A1030|1A2550|1A2550|1A2550|B8C4F0|7FB6FF|-|0|stars|18|FFFFFF|DCE6FF|FFF3C4|m|',
+              'partly_night': '131A33|232D4F|232D4F|232D4F|B8C4E0|7FB6FF|-|0|stars|8|FFFFFF|DCE6FF|FFF3C4|mc|',
+              'cloudy': '4A5560|37424D|37424D|37424D|D5DCE3|FFFFFF|-|0|clouds|3|FFFFFF|FFFFFF|FFFFFF|c|',
+              'cloudy_night': '1F262D|323B45|323B45|323B45|BFC8D1|7FB6FF|-|0|clouds|3|FFFFFF|FFFFFF|FFFFFF|c|',
+              'rain': '22384A|2E4A60|2E4A60|2E4A60|BFD6E6|8CC8FF|-|0|rain|16|9CC8E8|BFE0F5|7FB4DA|cr|',
+              'pouring': '1B2E3E|28425A|28425A|28425A|BFD6E6|8CC8FF|-|0|rain|24|9CC8E8|BFE0F5|7FB4DA|cr|',
+              'storm': '1B1230|35264F|35264F|35264F|CDBDF0|B9A5FF|-|0|rain|24|B9B4E8|D5D0F5|9C94D8|cb|',
+              'snowing': '2F5673|24445C|24445C|24445C|D6ECFA|FFFFFF|-|0|snow|20|FFFFFF|E3F4FF|FFFFFF|cn|',
+              'freezing': '4A7796|2A526E|2A526E|2A526E|DDF1FB|FFFFFF|-|0|stars|14|FFFFFF|D8F3FF|FFFFFF|s|',
+              'freezing_night': '17283A|2A4359|2A4359|2A4359|CFE6F5|8CC8FF|-|0|stars|18|FFFFFF|D8F3FF|FFFFFF|m|',
+              'windy': '33524A|28423B|28423B|28423B|D6E6C8|FFFFFF|-|0|leaves|10|D98A3D|C4572E|E0B84C|w|',
+            } %}
+            {% set s = states('sensor.family_board_season') %}
+            {% set k = states('sensor.family_board_weather') if s == 'weather' else s %}
+            {% set v = looks.get(k, looks['standard']) %}
+            {% if k == 'newyear' and now().month == 1 and now().day == 1 %}{% set v = v.replace('confetti|14', 'confetti|24') %}{% endif %}
+            {{ 'v2|' ~ v ~ ('a' if states('sensor.family_board_weather_warning') not in ['', 'unknown', 'unavailable'] else '') }}
+          headline: >
+            {% set warn = states('sensor.family_board_weather_warning') %}
+            {% set s = states('sensor.family_board_season') %}
+            {% set w = {'sunny': 'sunny', 'partly': 'partly cloudy', 'clear': 'clear', 'partly_night': 'partly cloudy', 'cloudy': 'cloudy', 'cloudy_night': 'cloudy', 'rain': 'raining', 'pouring': 'pouring', 'storm': 'stormy', 'snowing': 'snowing', 'freezing': 'freezing', 'freezing_night': 'freezing', 'windy': 'windy'}.get(states('sensor.family_board_weather')) %}
+            {% set k = states['sensor.weather_station_temperature'] %}
+            {% set live = k is not none and (now() - k.last_reported).total_seconds() < 300 %}
+            {% set ft = state_attr('weather.forecast_home', 'temperature') | float(-99) %}
+            {% set t = (states('sensor.weather_station_temperature') | float(ft) if live else ft) | round(0) | int %}
+            {% set today = now().date() %}
+            {% set x = (now().replace(month=12, day=25).date() - today).days %}
+            {% set ny = (now().replace(year=now().year + 1, month=1, day=1).date() - today).days %}
+            {% set v = (now().replace(month=2, day=14).date() - today).days %}
+            {% set v = v if v >= 0 else (now().replace(year=now().year + 1, month=2, day=14).date() - today).days %}
+            {% set e = states('sensor.family_board_easter_countdown') | int(99) %}
+            {% if warn not in ['', 'unknown', 'unavailable'] %}{{ warn }}
+            {% elif s in ['snow', 'nosnow'] and x >= 0 %}{{ 'Merry Christmas!' if x == 0 else 'Christmas is tomorrow!' if x == 1 else x ~ ' days until Christmas!' }}
+            {% elif s in ['snow', 'nosnow'] %}Happy holidays!
+            {% elif s == 'newyear' and now().month == 1 and now().day == 1 %}Happy New Year {{ now().year }}!
+            {% elif s == 'newyear' and ny == 1 %}{% set mins = 1440 - now().hour * 60 - now().minute %}{{ (mins // 60 ~ ' hr ' if mins >= 60 else '') ~ mins % 60 }} min until {{ now().year + 1 }}!
+            {% elif s == 'newyear' %}{{ ny }} days until {{ now().year + 1 }}!
+            {% elif s == 'valentine' %}{{ "Happy Valentine's Day!" if v == 0 else "Valentine's Day is tomorrow!" if v == 1 else v ~ " days until Valentine's!" }}
+            {% elif s == 'easter' %}{{ 'Happy Easter!' if e == 0 else 'Easter is tomorrow!' if e == 1 else e ~ ' days until Easter!' }}
+            {% elif s == 'weather' and w and t > -90 %}{{ t }}° and {{ w }}
+            {% else %}Who's where{% endif %}
+
+  # ---------- Today page ----------
+  # Events come from Emma's calendar, plus US holidays and birthdays. An event with the word
+  # "private" in its title never shows. The screen reads the "page" attribute.
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id: calendar.family
+    actions:
+      - action: calendar.get_events
+        continue_on_error: true
+        target:
+          entity_id: [calendar.family, calendar.holidays_in_united_states, calendar.birthdays]
+        data:
+          start_date_time: "{{ today_at().strftime('%Y-%m-%d %H:%M:%S') }}"
+          end_date_time: "{{ (today_at() + timedelta(days=5)).strftime('%Y-%m-%d %H:%M:%S') }}"
+        response_variable: cal
+      - action: weather.get_forecasts
+        continue_on_error: true
+        target: { entity_id: weather.forecast_home }
+        data: { type: daily }
+        response_variable: wx
+    sensor:
+      - name: Family Board today
+        unique_id: family_board_today
+        icon: mdi:calendar-today
+        state: "{{ now().strftime('%Y-%m-%d %H:%M') }}"
+        attributes:
+          page: >
+            {% set got = (cal | default({}, true)).get('calendar.family') %}
+            {% if got is none or got is undefined %}{{ this.attributes.get('page', '') }}{% else %}
+            {% set ns = namespace(ev=[], out='') %}
+            {% for c in ['calendar.family', 'calendar.holidays_in_united_states', 'calendar.birthdays'] %}
+              {% set ns.ev = ns.ev + ((cal.get(c) or {}).get('events') or []) %}
+            {% endfor %}
+            {% set evs = ns.ev | rejectattr('summary', 'search', '(?i)private') | sort(attribute='start') | list %}
+            {% set day0 = today_at() %}
+            {% set icons = {'sunny': 's', 'clear-night': 's', 'partlycloudy': 'p', 'cloudy': 'c', 'fog': 'c', 'rainy': 'r', 'pouring': 'r', 'hail': 'r', 'snowy': 'n', 'snowy-rainy': 'n', 'lightning': 'b', 'lightning-rainy': 'b', 'windy': 'w', 'windy-variant': 'w'} %}
+            {% macro tm(x) %}{{ x | timestamp_custom('%-I:%M %p') }}{% endmacro %}
+            {% for n in range(5) %}
+              {% set d = day0 + timedelta(days=n) %}
+              {% set ds = d.strftime('%Y-%m-%d') %}
+              {% set a = as_timestamp(d) %}
+              {% set b = as_timestamp(d + timedelta(days=1)) %}
+              {% set q = namespace(rows=[], seen=[], next='', now='', any=false) %}
+              {% for e in evs %}
+                {% set all = e.start | string | length == 10 %}
+                {% set s = as_timestamp(e.start) %}{% set f = as_timestamp(e.end) %}
+                {% set name = e.summary | string | replace('’', "'") | regex_replace('[^\x20-\x7E]', '') | replace('|', '/') | replace('^', '') | replace('~', '-') | trim %}
+                {% if name and name | lower not in q.seen and ((all and e.start | string <= ds < e.end | string) or (not all and s < b and (f > a or s == f and s >= a))) %}
+                  {% set q.seen = q.seen + ([name | lower] if all else []) %}
+                  {% set when = 'All day' if all or (s <= a and f >= b)
+                     else 'Until ' ~ tm(f) if s < a
+                     else 'From ' ~ tm(s) if f > b
+                     else tm(s) if s == f
+                     else (s | timestamp_custom('%-I:%M') if s | timestamp_custom('%p') == f | timestamp_custom('%p') else tm(s)) ~ ' - ' ~ tm(f) %}
+                  {% set over = n == 0 and not all and f <= now().timestamp() %}
+                  {% set q.rows = q.rows + [{'o': over, 'l': (1 if over else 0) ~ '^' ~ when ~ '^' ~ name[:44]}] %}
+                  {% if n == 0 and not all and s > now().timestamp() and not q.next %}{% set q.next = 'Next: ' ~ name[:24] ~ ' at ' ~ tm(s) %}{% endif %}
+                  {% if n == 0 and not all and s <= now().timestamp() < f and not q.now %}{% set q.now = 'Now: ' ~ name[:24] ~ ' until ' ~ tm(f) %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              {% set w = namespace(i='', hi='', lo='', rain='') %}
+              {% for x in ((wx | default({}, true)).get('weather.forecast_home') or {}).get('forecast') or [] if (x.datetime | as_datetime | as_local).strftime('%Y-%m-%d') == ds %}
+                {% set w.i = icons.get(x.condition, 'c') %}
+                {% set w.hi = x.temperature | round(0) | int %}
+                {% set w.lo = x.templow | default(none) %}
+                {% set mm = x.precipitation | default(0, true) | float(0) %}
+                {% set w.rain = ('Snow' if w.i == 'n' else 'Rain') ~ ', about ' ~ mm | round(1) ~ (' inch' if mm | round(1) == 1 else ' inches') if mm >= 0.1 else '' %}
+              {% endfor %}
+              {% if n < 2 %}
+                {% set left = q.rows | rejectattr('o') | list %}
+                {% set show = q.rows if q.rows | length <= 4 else left if left else q.rows %}
+                {% set more = show | length - 4 %}
+                {% set foot = '+' ~ more ~ ' more' if more > 0 else w.rain if n == 1 else (q.now or q.next or ('Nothing else today' if q.rows else w.rain)) %}
+                {% set ns.out = ns.out ~ '|d^' ~ w.i ~ '^' ~ ('High ' ~ w.hi ~ '°' if w.hi != '' else '') ~ '^' ~ foot %}
+                {% for r in show[:4] %}{% set ns.out = ns.out ~ '|' ~ 'ab'[n] ~ '^' ~ r.l %}{% endfor %}
+              {% else %}
+                {% set more = q.rows | length - 1 %}
+                {% set ns.out = ns.out ~ '|c^' ~ w.i ~ '^' ~ d.strftime('%a %-d') ~ '^' ~ (w.hi ~ '°' ~ (' / ' ~ w.lo | round(0) | int ~ '°' if w.lo is number else '') if w.hi != '' else '') ~ '^' ~ (q.rows[0].l.split('^')[2] ~ (' +' ~ more if more > 0 else '') if q.rows else '') %}
+              {% endif %}
+            {% endfor %}{{ 'v1' ~ ns.out }}{% endif %}
+          # Home screen calendar: v1|footer, then up to 6 of today's events: |over 0/1^time^name
+          home: >
+            {% set got = (cal | default({}, true)).get('calendar.family') %}
+            {% if got is none or got is undefined %}{{ this.attributes.get('home', '') }}{% else %}
+            {% set ns = namespace(ev=[], rows=[], seen=[], next='', now='') %}
+            {% for c in ['calendar.family', 'calendar.holidays_in_united_states', 'calendar.birthdays'] %}
+              {% set ns.ev = ns.ev + ((cal.get(c) or {}).get('events') or []) %}
+            {% endfor %}
+            {% set ds = now().strftime('%Y-%m-%d') %}
+            {% set a = as_timestamp(today_at()) %}
+            {% set b = as_timestamp(today_at() + timedelta(days=1)) %}
+            {% set t = now().timestamp() %}
+            {% macro tm(x) %}{{ x | timestamp_custom('%-I:%M %p') }}{% endmacro %}
+            {% for e in ns.ev | rejectattr('summary', 'search', '(?i)private') | sort(attribute='start') %}
+              {% set all = e.start | string | length == 10 %}
+              {% set s = as_timestamp(e.start) %}{% set f = as_timestamp(e.end) %}
+              {% set name = e.summary | string | replace('’', "'") | regex_replace('[^\x20-\x7E]', '') | replace('|', '/') | replace('^', '') | replace('~', '-') | trim %}
+              {% if name and name | lower not in ns.seen and ((all and e.start | string <= ds < e.end | string) or (not all and s < b and (f > a or s == f and s >= a))) %}
+                {% set ns.seen = ns.seen + ([name | lower] if all else []) %}
+                {% set when = 'All day' if all or (s <= a and f >= b)
+                   else 'Until ' ~ tm(f) if s < a
+                   else 'From ' ~ tm(s) if f > b
+                   else tm(s) if s == f
+                   else (s | timestamp_custom('%-I:%M') if s | timestamp_custom('%p') == f | timestamp_custom('%p') else tm(s)) ~ ' - ' ~ tm(f) %}
+                {% set over = not all and f <= t %}
+                {% set ns.rows = ns.rows + [{'o': over, 'l': (1 if over else 0) ~ '^' ~ when ~ '^' ~ name[:44]}] %}
+                {% if not all and s > t and not ns.next %}{% set ns.next = 'Next up at ' ~ tm(s) %}{% endif %}
+                {% if not all and s <= t < f and not ns.now %}{% set ns.now = 'Happening now until ' ~ tm(f) %}{% endif %}
+              {% endif %}
+            {% endfor %}
+            {% set left = ns.rows | rejectattr('o') | list %}
+            {% set show = ns.rows if ns.rows | length <= 6 else left if left else ns.rows %}
+            {% set more = show | length - 6 %}
+            {{ 'v1|' ~ ('+' ~ more ~ ' more' if more > 0 else ns.now or ns.next or ('Nothing else today' if ns.rows else '')) ~ ('|' if show else '') ~ show[:6] | map(attribute='l') | join('|') }}{% endif %}
+
+  # ---------- House status and alerts ----------
+  - binary_sensor:
+      # Condensation risk must last 30 minutes before it shows
+      - name: Family Board crawlspace risk
+        unique_id: family_board_crawlspace_risk
+        delay_on: "00:30:00"
+        delay_off: "00:30:00"
+        state: "{{ is_state('binary_sensor.crawlspace_vent_condensation_risk', 'on') }}"
+      - name: Family Board cellar humid
+        unique_id: family_board_cellar_humid
+        delay_on: "02:00:00"
+        delay_off: "00:30:00"
+        state: "{{ states('sensor.cellar_sensor_humidity') | float(0) > (55 if this.state | default('') == 'on' else 60) }}"
+    sensor:
+      - name: Family Board house
+        unique_id: family_board_house
+        icon: mdi:home-alert
+        # How many things need attention
+        state: >
+          {{ [is_state('binary_sensor.leak_sensor_kitchen_sink_moisture', 'on'), is_state('binary_sensor.family_board_crawlspace_risk', 'on'), is_state('binary_sensor.family_board_cellar_humid', 'on'), not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture')] | select | list | count }}
+        attributes:
+          # v1|dot (g, a, r)|title|details|weather notice
+          line: >
+            {% set leak = is_state('binary_sensor.leak_sensor_kitchen_sink_moisture', 'on') %}
+            {% set lost = not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture') %}
+            {% set risk = is_state('binary_sensor.family_board_crawlspace_risk', 'on') %}
+            {% set humid = is_state('binary_sensor.family_board_cellar_humid', 'on') %}
+            {% set n = [leak, risk, humid, lost] | select | list | count %}
+            {% set ns = namespace(t='', r=-1) %}
+            {% for a in state_attr('sensor.weather_alerts', 'alerts') or []
+               if a.event | default('') is search('(Warning|Watch|Advisory)$') and a.status | default('Actual') == 'Actual' and a.messageType | default('') != 'Cancel' %}
+              {% set e = as_timestamp(a.endsExpires | default(''), 0) or as_timestamp(a.expires | default(''), 0) %}
+              {% set r = 2 if 'Warning' in a.event else 1 if 'Watch' in a.event else 0 %}
+              {% if e > now().timestamp() and r > ns.r %}
+                {% set ns.r = r %}
+                {% set ns.t = a.event ~ ' until ' ~ (e | timestamp_custom('%-I:%M %p' if e | timestamp_custom('%j') == now().strftime('%j') else '%a %-I:%M %p')) %}
+              {% endif %}
+            {% endfor %}
+            {% macro air(x) %}{{ states('sensor.' ~ x ~ '_sensor_temperature') | float(0) | round(0) | int }}°, {{ states('sensor.' ~ x ~ '_sensor_humidity') | float(0) | round(0) | int }}%{% endmacro %}
+            {% set d = state_attr('climate.downstairs_thermostat', 'current_temperature') or state_attr('climate.downstairs', 'current_temperature') %}
+            {% set u = state_attr('climate.upstairs_thermostat', 'current_temperature') or state_attr('climate.upstairs_2', 'current_temperature') %}
+            {% set parts = ['Kitchen sink WET' if leak else 'Kitchen leak sensor offline' if lost else 'Kitchen sink dry']
+               + (['Cellar ' ~ air('cellar') ~ (' (humid)' if humid else '')] if has_value('sensor.cellar_sensor_humidity') else ['Cellar offline'])
+               + (['Crawlspace ' ~ air('crawlspace') ~ (' (risk)' if risk else '')] if has_value('sensor.crawlspace_sensor_humidity') else ['Crawlspace offline'])
+               + (['Down ' ~ d | round(0) | int ~ '°, up ' ~ u | round(0) | int ~ '°'] if d is number and u is number else []) %}
+            {{ 'v1|' ~ ('r' if leak else 'a' if n else 'g') ~ '|' ~ ('House: water leak' if leak else 'House: all clear' if n == 0 else 'House: 1 thing to check' if n == 1 else 'House: ' ~ n ~ ' things to check') ~ '|' ~ parts | join('    ') ~ '|' ~ ns.t }}
+          # Banners: v1, then per alert |color (r, a)^id^title^details. A new id shows again after "Got it".
+          alerts: >
+            {% set l = states['binary_sensor.leak_sensor_kitchen_sink_moisture'] %}
+            {% set c = states['binary_sensor.family_board_crawlspace_risk'] %}
+            {{ 'v1' ~ ('|r^L' ~ as_timestamp(l.last_changed) | int ~ '^Water leak: kitchen sink^Started ' ~ as_timestamp(l.last_changed) | timestamp_custom('%-I:%M %p') if l and l.state == 'on' else '')
+               ~ ('|a^C' ~ as_timestamp(c.last_changed) | int ~ '^Crawlspace: condensation risk^' ~ states('sensor.crawlspace_sensor_temperature') | float(0) | round(0) | int ~ '°, ' ~ states('sensor.crawlspace_sensor_humidity') | float(0) | round(0) | int ~ '% humidity' if c and c.state == 'on' else '') }}
+
+  # Prizes, named from the edit page so the Chores page can show them
+  - sensor:
+      - default_entity_id: sensor.prize_p01
+        unique_id: prize_p01
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p01_name') if states('input_text.prize_p01_name') not in ['', 'unknown', 'unavailable'] else 'Prize p01' }}"
+        state: "{{ states('input_number.prize_p01_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p02
+        unique_id: prize_p02
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p02_name') if states('input_text.prize_p02_name') not in ['', 'unknown', 'unavailable'] else 'Prize p02' }}"
+        state: "{{ states('input_number.prize_p02_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p03
+        unique_id: prize_p03
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p03_name') if states('input_text.prize_p03_name') not in ['', 'unknown', 'unavailable'] else 'Prize p03' }}"
+        state: "{{ states('input_number.prize_p03_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p04
+        unique_id: prize_p04
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p04_name') if states('input_text.prize_p04_name') not in ['', 'unknown', 'unavailable'] else 'Prize p04' }}"
+        state: "{{ states('input_number.prize_p04_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p05
+        unique_id: prize_p05
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p05_name') if states('input_text.prize_p05_name') not in ['', 'unknown', 'unavailable'] else 'Prize p05' }}"
+        state: "{{ states('input_number.prize_p05_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p06
+        unique_id: prize_p06
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p06_name') if states('input_text.prize_p06_name') not in ['', 'unknown', 'unavailable'] else 'Prize p06' }}"
+        state: "{{ states('input_number.prize_p06_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p07
+        unique_id: prize_p07
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p07_name') if states('input_text.prize_p07_name') not in ['', 'unknown', 'unavailable'] else 'Prize p07' }}"
+        state: "{{ states('input_number.prize_p07_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p08
+        unique_id: prize_p08
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p08_name') if states('input_text.prize_p08_name') not in ['', 'unknown', 'unavailable'] else 'Prize p08' }}"
+        state: "{{ states('input_number.prize_p08_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p09
+        unique_id: prize_p09
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p09_name') if states('input_text.prize_p09_name') not in ['', 'unknown', 'unavailable'] else 'Prize p09' }}"
+        state: "{{ states('input_number.prize_p09_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p10
+        unique_id: prize_p10
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p10_name') if states('input_text.prize_p10_name') not in ['', 'unknown', 'unavailable'] else 'Prize p10' }}"
+        state: "{{ states('input_number.prize_p10_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p11
+        unique_id: prize_p11
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p11_name') if states('input_text.prize_p11_name') not in ['', 'unknown', 'unavailable'] else 'Prize p11' }}"
+        state: "{{ states('input_number.prize_p11_cost') | int(0) }} points"
+      - default_entity_id: sensor.prize_p12
+        unique_id: prize_p12
+        icon: mdi:gift
+        name: "{{ states('input_text.prize_p12_name') if states('input_text.prize_p12_name') not in ['', 'unknown', 'unavailable'] else 'Prize p12' }}"
+        state: "{{ states('input_number.prize_p12_cost') | int(0) }} points"
+
+input_text:
+  chore_c01_name: { name: "Chore 1", max: 24, icon: mdi:broom }
+  chore_c02_name: { name: "Chore 2", max: 24, icon: mdi:broom }
+  chore_c03_name: { name: "Chore 3", max: 24, icon: mdi:broom }
+  chore_c04_name: { name: "Chore 4", max: 24, icon: mdi:broom }
+  chore_c05_name: { name: "Chore 5", max: 24, icon: mdi:broom }
+  chore_c06_name: { name: "Chore 6", max: 24, icon: mdi:broom }
+  chore_c07_name: { name: "Chore 7", max: 24, icon: mdi:broom }
+  chore_c08_name: { name: "Chore 8", max: 24, icon: mdi:broom }
+  chore_c09_name: { name: "Chore 9", max: 24, icon: mdi:broom }
+  chore_c10_name: { name: "Chore 10", max: 24, icon: mdi:broom }
+  chore_c11_name: { name: "Chore 11", max: 24, icon: mdi:broom }
+  chore_c12_name: { name: "Chore 12", max: 24, icon: mdi:broom }
+  chore_c13_name: { name: "Chore 13", max: 24, icon: mdi:broom }
+  chore_c14_name: { name: "Chore 14", max: 24, icon: mdi:broom }
+  chore_c15_name: { name: "Chore 15", max: 24, icon: mdi:broom }
+  chore_c16_name: { name: "Chore 16", max: 24, icon: mdi:broom }
+  chore_c17_name: { name: "Chore 17", max: 24, icon: mdi:broom }
+  chore_c18_name: { name: "Chore 18", max: 24, icon: mdi:broom }
+  chore_c19_name: { name: "Chore 19", max: 24, icon: mdi:broom }
+  chore_c20_name: { name: "Chore 20", max: 24, icon: mdi:broom }
+  chore_c21_name: { name: "Chore 21", max: 24, icon: mdi:broom }
+  chore_c22_name: { name: "Chore 22", max: 24, icon: mdi:broom }
+  chore_c23_name: { name: "Chore 23", max: 24, icon: mdi:broom }
+  chore_c24_name: { name: "Chore 24", max: 24, icon: mdi:broom }
+  prize_p01_name: { name: "Prize 1", max: 40, icon: mdi:gift }
+  prize_p02_name: { name: "Prize 2", max: 40, icon: mdi:gift }
+  prize_p03_name: { name: "Prize 3", max: 40, icon: mdi:gift }
+  prize_p04_name: { name: "Prize 4", max: 40, icon: mdi:gift }
+  prize_p05_name: { name: "Prize 5", max: 40, icon: mdi:gift }
+  prize_p06_name: { name: "Prize 6", max: 40, icon: mdi:gift }
+  prize_p07_name: { name: "Prize 7", max: 40, icon: mdi:gift }
+  prize_p08_name: { name: "Prize 8", max: 40, icon: mdi:gift }
+  prize_p09_name: { name: "Prize 9", max: 40, icon: mdi:gift }
+  prize_p10_name: { name: "Prize 10", max: 40, icon: mdi:gift }
+  prize_p11_name: { name: "Prize 11", max: 40, icon: mdi:gift }
+  prize_p12_name: { name: "Prize 12", max: 40, icon: mdi:gift }
+  # 4-digit PINs for the wall screen, set on the edit page. Blank = no PIN needed.
+  chore_j_pin: { name: "Jenny PIN", max: 4, mode: password, pattern: '^([0-9]{4})?$', icon: mdi:lock }
+  chore_l_pin: { name: "Lucy PIN", max: 4, mode: password, pattern: '^([0-9]{4})?$', icon: mdi:lock }
+
+input_number:
+  # Streak rules, checked at 11:55 PM. Set to 50% and 2 points the first time this file loads.
+  chore_streak_goal: { name: "Streak goal (% of routines)", min: 5, max: 100, step: 5, mode: box, unit_of_measurement: "%", icon: mdi:fire }
+  chore_perfect_bonus: { name: "Perfect day bonus", min: 0, max: 20, step: 1, mode: box, unit_of_measurement: points, icon: mdi:star-plus }
+  chore_c01_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c01_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c02_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c02_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c03_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c03_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c04_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c04_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c05_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c05_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c06_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c06_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c07_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c07_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c08_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c08_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c09_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c09_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c10_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c10_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c11_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c11_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c12_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c12_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c13_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c13_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c14_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c14_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c15_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c15_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c16_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c16_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c17_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c17_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c18_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c18_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c19_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c19_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c20_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c20_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c21_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c21_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c22_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c22_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c23_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c23_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c24_j: { name: "Jenny points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c24_l: { name: "Lucy points", min: 0, max: 99, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p01_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p02_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p03_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p04_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p05_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p06_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p07_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p08_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p09_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p10_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p11_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  prize_p12_cost: { name: "Cost", min: 0, max: 1000, step: 1, mode: box, icon: mdi:star-circle }
+  chore_c01_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c01_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c01_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c01_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c01_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c02_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c02_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c02_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c02_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c02_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c03_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c03_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c03_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c03_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c03_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c04_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c04_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c04_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c04_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c04_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c05_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c05_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c05_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c05_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c05_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c06_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c06_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c06_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c06_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c06_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c07_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c07_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c07_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c07_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c07_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c08_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c08_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c08_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c08_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c08_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c09_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c09_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c09_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c09_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c09_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c10_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c10_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c10_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c10_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c10_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c11_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c11_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c11_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c11_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c11_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c12_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c12_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c12_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c12_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c12_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c13_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c13_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c13_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c13_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c13_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c14_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c14_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c14_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c14_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c14_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c15_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c15_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c15_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c15_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c15_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c16_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c16_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c16_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c16_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c16_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c17_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c17_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c17_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c17_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c17_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c18_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c18_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c18_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c18_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c18_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c19_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c19_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c19_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c19_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c19_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c20_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c20_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c20_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c20_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c20_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c21_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c21_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c21_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c21_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c21_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c22_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c22_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c22_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c22_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c22_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c23_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c23_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c23_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c23_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c23_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+  chore_c24_cool: { name: "Cooldown (hours)", min: 0, max: 72, step: 0.5, mode: box, icon: mdi:timer-sand }
+  chore_c24_max: { name: "Max per day", min: 1, max: 10, step: 1, mode: box, icon: mdi:counter }
+  chore_c24_n_j: { name: "Times today (j)", min: 0, max: 50, step: 1, mode: box }
+  chore_c24_n_l: { name: "Times today (l)", min: 0, max: 50, step: 1, mode: box }
+  chore_c24_n_p: { name: "Times today (parent)", min: -50, max: 50, step: 1, mode: box }
+
+input_boolean:
+  # On = "School days" and "School nights" routines don't count toward progress or streaks
+  chore_school_break: { name: School break, icon: mdi:school-outline }
+  chore_streak_rules_loaded: { name: Chore streak rules loaded, icon: mdi:database-check }
+  chore_list_loaded: { name: Chore starting list loaded, icon: mdi:database-check }
+
+input_select:
+  chore_c01_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c01_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c02_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c02_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c03_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c03_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c04_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c04_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c05_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c05_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c06_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c06_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c07_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c07_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c08_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c08_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c09_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c09_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c10_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c10_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c11_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c11_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c12_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c12_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c13_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c13_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c14_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c14_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c15_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c15_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c16_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c16_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c17_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c17_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c18_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c18_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c19_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c19_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c20_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c20_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c21_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c21_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c22_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c22_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c23_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c23_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_c24_type: { name: "Type", options: [Routine, Needs approval], icon: mdi:account-check }
+  chore_c24_repeat: { name: "Repeats", options: [Every day, School days (Mon-Fri), School nights (Sun-Thu), Weekly, As needed], icon: mdi:repeat }
+  chore_j_c01: { name: "Jenny - chore 1", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c02: { name: "Jenny - chore 2", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c03: { name: "Jenny - chore 3", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c04: { name: "Jenny - chore 4", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c05: { name: "Jenny - chore 5", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c06: { name: "Jenny - chore 6", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c07: { name: "Jenny - chore 7", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c08: { name: "Jenny - chore 8", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c09: { name: "Jenny - chore 9", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c10: { name: "Jenny - chore 10", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c11: { name: "Jenny - chore 11", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c12: { name: "Jenny - chore 12", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c13: { name: "Jenny - chore 13", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c14: { name: "Jenny - chore 14", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c15: { name: "Jenny - chore 15", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c16: { name: "Jenny - chore 16", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c17: { name: "Jenny - chore 17", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c18: { name: "Jenny - chore 18", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c19: { name: "Jenny - chore 19", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c20: { name: "Jenny - chore 20", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c21: { name: "Jenny - chore 21", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c22: { name: "Jenny - chore 22", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c23: { name: "Jenny - chore 23", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_j_c24: { name: "Jenny - chore 24", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c01: { name: "Lucy - chore 1", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c02: { name: "Lucy - chore 2", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c03: { name: "Lucy - chore 3", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c04: { name: "Lucy - chore 4", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c05: { name: "Lucy - chore 5", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c06: { name: "Lucy - chore 6", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c07: { name: "Lucy - chore 7", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c08: { name: "Lucy - chore 8", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c09: { name: "Lucy - chore 9", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c10: { name: "Lucy - chore 10", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c11: { name: "Lucy - chore 11", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c12: { name: "Lucy - chore 12", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c13: { name: "Lucy - chore 13", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c14: { name: "Lucy - chore 14", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c15: { name: "Lucy - chore 15", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c16: { name: "Lucy - chore 16", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c17: { name: "Lucy - chore 17", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c18: { name: "Lucy - chore 18", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c19: { name: "Lucy - chore 19", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c20: { name: "Lucy - chore 20", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c21: { name: "Lucy - chore 21", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c22: { name: "Lucy - chore 22", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c23: { name: "Lucy - chore 23", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_l_c24: { name: "Lucy - chore 24", options: [todo, pending, done], icon: mdi:checkbox-marked-circle-outline }
+  chore_c01_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c01_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c02_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c02_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c03_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c03_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c04_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c04_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c05_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c05_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c06_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c06_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c07_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c07_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c08_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c08_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c09_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c09_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c10_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c10_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c11_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c11_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c12_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c12_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c13_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c13_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c14_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c14_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c15_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c15_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c16_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c16_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c17_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c17_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c18_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c18_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c19_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c19_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c20_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c20_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c21_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c21_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c22_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c22_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c23_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c23_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  chore_c24_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
+  chore_c24_by: { name: "Cooldown started by", options: [none, j, l, p] }
+  # Look of the wall screen. Auto = Christmas Dec 1-25, New Year's Dec 26-Jan 1, Valentine's Feb 7-14,
+  # Easter the week before through Easter Sunday, and the weather outside the rest of the year.
+  family_board_theme:
+    name: Wall screen theme
+    options: [Auto, Weather, Christmas, Christmas without snow, "New Year's", "Valentine's Day", Easter, Standard]
+    icon: mdi:palette
+
+sensor:
+  # Average backyard wind over 20 minutes, so one gust doesn't change the screen
+  - platform: statistics
+    name: Family Board wind average
+    unique_id: family_board_wind_average
+    entity_id: sensor.weather_station_wind_speed
+    state_characteristic: mean
+    sampling_size: 200
+    max_age: { minutes: 20 }
+
+input_datetime:
+  # When each chore opens again after its cooldown
+  chore_c01_until_j: { name: "Jenny chore 1 reopens", has_date: true, has_time: true }
+  chore_c01_until_l: { name: "Lucy chore 1 reopens", has_date: true, has_time: true }
+  chore_c02_until_j: { name: "Jenny chore 2 reopens", has_date: true, has_time: true }
+  chore_c02_until_l: { name: "Lucy chore 2 reopens", has_date: true, has_time: true }
+  chore_c03_until_j: { name: "Jenny chore 3 reopens", has_date: true, has_time: true }
+  chore_c03_until_l: { name: "Lucy chore 3 reopens", has_date: true, has_time: true }
+  chore_c04_until_j: { name: "Jenny chore 4 reopens", has_date: true, has_time: true }
+  chore_c04_until_l: { name: "Lucy chore 4 reopens", has_date: true, has_time: true }
+  chore_c05_until_j: { name: "Jenny chore 5 reopens", has_date: true, has_time: true }
+  chore_c05_until_l: { name: "Lucy chore 5 reopens", has_date: true, has_time: true }
+  chore_c06_until_j: { name: "Jenny chore 6 reopens", has_date: true, has_time: true }
+  chore_c06_until_l: { name: "Lucy chore 6 reopens", has_date: true, has_time: true }
+  chore_c07_until_j: { name: "Jenny chore 7 reopens", has_date: true, has_time: true }
+  chore_c07_until_l: { name: "Lucy chore 7 reopens", has_date: true, has_time: true }
+  chore_c08_until_j: { name: "Jenny chore 8 reopens", has_date: true, has_time: true }
+  chore_c08_until_l: { name: "Lucy chore 8 reopens", has_date: true, has_time: true }
+  chore_c09_until_j: { name: "Jenny chore 9 reopens", has_date: true, has_time: true }
+  chore_c09_until_l: { name: "Lucy chore 9 reopens", has_date: true, has_time: true }
+  chore_c10_until_j: { name: "Jenny chore 10 reopens", has_date: true, has_time: true }
+  chore_c10_until_l: { name: "Lucy chore 10 reopens", has_date: true, has_time: true }
+  chore_c11_until_j: { name: "Jenny chore 11 reopens", has_date: true, has_time: true }
+  chore_c11_until_l: { name: "Lucy chore 11 reopens", has_date: true, has_time: true }
+  chore_c12_until_j: { name: "Jenny chore 12 reopens", has_date: true, has_time: true }
+  chore_c12_until_l: { name: "Lucy chore 12 reopens", has_date: true, has_time: true }
+  chore_c13_until_j: { name: "Jenny chore 13 reopens", has_date: true, has_time: true }
+  chore_c13_until_l: { name: "Lucy chore 13 reopens", has_date: true, has_time: true }
+  chore_c14_until_j: { name: "Jenny chore 14 reopens", has_date: true, has_time: true }
+  chore_c14_until_l: { name: "Lucy chore 14 reopens", has_date: true, has_time: true }
+  chore_c15_until_j: { name: "Jenny chore 15 reopens", has_date: true, has_time: true }
+  chore_c15_until_l: { name: "Lucy chore 15 reopens", has_date: true, has_time: true }
+  chore_c16_until_j: { name: "Jenny chore 16 reopens", has_date: true, has_time: true }
+  chore_c16_until_l: { name: "Lucy chore 16 reopens", has_date: true, has_time: true }
+  chore_c17_until_j: { name: "Jenny chore 17 reopens", has_date: true, has_time: true }
+  chore_c17_until_l: { name: "Lucy chore 17 reopens", has_date: true, has_time: true }
+  chore_c18_until_j: { name: "Jenny chore 18 reopens", has_date: true, has_time: true }
+  chore_c18_until_l: { name: "Lucy chore 18 reopens", has_date: true, has_time: true }
+  chore_c19_until_j: { name: "Jenny chore 19 reopens", has_date: true, has_time: true }
+  chore_c19_until_l: { name: "Lucy chore 19 reopens", has_date: true, has_time: true }
+  chore_c20_until_j: { name: "Jenny chore 20 reopens", has_date: true, has_time: true }
+  chore_c20_until_l: { name: "Lucy chore 20 reopens", has_date: true, has_time: true }
+  chore_c21_until_j: { name: "Jenny chore 21 reopens", has_date: true, has_time: true }
+  chore_c21_until_l: { name: "Lucy chore 21 reopens", has_date: true, has_time: true }
+  chore_c22_until_j: { name: "Jenny chore 22 reopens", has_date: true, has_time: true }
+  chore_c22_until_l: { name: "Lucy chore 22 reopens", has_date: true, has_time: true }
+  chore_c23_until_j: { name: "Jenny chore 23 reopens", has_date: true, has_time: true }
+  chore_c23_until_l: { name: "Lucy chore 23 reopens", has_date: true, has_time: true }
+  chore_c24_until_j: { name: "Jenny chore 24 reopens", has_date: true, has_time: true }
+  chore_c24_until_l: { name: "Lucy chore 24 reopens", has_date: true, has_time: true }
+
+counter:
+  chore_j_points: { name: Jenny points, icon: mdi:star-circle, initial: 0, minimum: 0, restore: true }
+  chore_l_points: { name: Lucy points, icon: mdi:star-circle, initial: 0, minimum: 0, restore: true }
+  chore_j_streak: { name: Jenny streak, icon: mdi:fire, initial: 0, minimum: 0, restore: true }
+  chore_l_streak: { name: Lucy streak, icon: mdi:fire, initial: 0, minimum: 0, restore: true }
+
+script:
+  chore_tap:
+    alias: Chores - Tap from Family Board
+    mode: queued
+    max: 20
+    fields:
+      kid: { description: "j (Jenny) or l (Lucy)", example: j }
+      chore: { description: "Chore slot", example: c01 }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      sel: "input_select.chore_{{ kid }}_{{ chore }}"
+      ctr: "counter.chore_{{ kid }}_points"
+      pts: "{{ (c[kid] if c else 0) | int(0) }}"
+      who: "{{ 'Jenny' if kid == 'j' else 'Lucy' }}"
+      # Same rules the screen uses: T open, P pending, D done, C cooling down, X max reached
+      now_is: >
+        {% if not c %}none{% else %}
+        {% set st = states('input_select.chore_' ~ kid ~ '_' ~ c.k) %}
+        {% set cnt = (states('input_number.chore_' ~ c.k ~ '_n_j') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_l') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_p') | int(0)) if c.s else states('input_number.chore_' ~ c.k ~ '_n_' ~ kid) | int(0) %}
+        {% set u = as_timestamp(states('input_datetime.chore_' ~ c.k ~ '_until_' ~ kid), 0) %}
+        {% set cool = c.c > 0 and now().timestamp() < u %}
+        {% set e = 'P' if st == 'pending' else ('D' if st == 'done' else 'X') if cnt >= c.m else ('D' if st == 'done' else 'C') if cool else 'T' %}
+        {{ e }}{% endif %}
+    sequence:
+      - condition: template
+        value_template: "{{ pts > 0 }}"
+      - choose:
+          # Waiting for a parent, tapped again: she takes it back
+          - conditions: "{{ now_is == 'P' }}"
+            sequence:
+              - action: script.chore_resolve
+                data: { kid: "{{ kid }}", chore: "{{ chore }}", approve: false }
+          # Finished routine tapped again: undo
+          - conditions: "{{ now_is == 'D' and c.t == 'r' }}"
+            sequence:
+              - action: input_select.select_option
+                target: { entity_id: "{{ sel }}" }
+                data: { option: todo }
+              - action: counter.set_value
+                target: { entity_id: "{{ ctr }}" }
+                data: { value: "{{ [0, states(ctr) | int(0) - pts] | max }}" }
+              - action: script.chore_release
+                data: { kid: "{{ kid }}", chore: "{{ chore }}" }
+          # Open: she claims it. The cooldown and daily count start now, not at approval.
+          - conditions: "{{ now_is == 'T' }}"
+            sequence:
+              - action: script.chore_start_cooldown
+                data: { by: "{{ kid }}", chore: "{{ chore }}" }
+              - if: "{{ c.t == 'r' }}"
+                then:
+                  - action: input_select.select_option
+                    target: { entity_id: "{{ sel }}" }
+                    data: { option: done }
+                  - action: counter.set_value
+                    target: { entity_id: "{{ ctr }}" }
+                    data: { value: "{{ states(ctr) | int(0) + pts }}" }
+                else:
+                  - action: input_select.select_option
+                    target: { entity_id: "{{ sel }}" }
+                    data: { option: pending }
+                  - action: notify.mobile_app_jack_phone
+                    continue_on_error: true
+                    data:
+                      title: "Chore check: {{ who }}"
+                      message: "{{ who }} says '{{ c.n }}' is done (+{{ pts }} pts)"
+                      data:
+                        tag: "chore_{{ kid }}_{{ chore }}"
+                        clickAction: /home-dashboard/chores    # Android: tapping opens the Chores page
+                        url: /home-dashboard/chores            # iPhone: same
+                        actions:
+                          - action: "CHORE_OK|{{ kid }}|{{ chore }}"
+                            title: Approve
+                          - action: "CHORE_NO|{{ kid }}|{{ chore }}"
+                            title: Not yet
+                  - action: notify.mobile_app_emma_iphone
+                    continue_on_error: true
+                    data:
+                      title: "Chore check: {{ who }}"
+                      message: "{{ who }} says '{{ c.n }}' is done (+{{ pts }} pts)"
+                      data:
+                        tag: "chore_{{ kid }}_{{ chore }}"
+                        clickAction: /home-dashboard/chores    # Android: tapping opens the Chores page
+                        url: /home-dashboard/chores            # iPhone: same
+                        actions:
+                          - action: "CHORE_OK|{{ kid }}|{{ chore }}"
+                            title: Approve
+                          - action: "CHORE_NO|{{ kid }}|{{ chore }}"
+                            title: Not yet
+
+  chore_start_cooldown:
+    alias: Chores - Count it and start the cooldown
+    mode: queued
+    max: 20
+    fields:
+      by: { description: "j, l, or p (parent)", example: l }
+      chore: { description: "Chore slot", example: c11 }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      n: "input_number.chore_{{ chore }}_n_{{ by }}"
+    sequence:
+      - action: input_number.set_value
+        target: { entity_id: "{{ n }}" }
+        data: { value: "{{ states(n) | int(0) + 1 }}" }
+      - action: input_select.select_option
+        target: { entity_id: "input_select.chore_{{ chore }}_by" }
+        data: { option: "{{ by }}" }
+      - if: "{{ c.c | default(0) > 0 }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ ['input_datetime.chore_' ~ chore ~ '_until_j', 'input_datetime.chore_' ~ chore ~ '_until_l'] if c.s or by == 'p' else ['input_datetime.chore_' ~ chore ~ '_until_' ~ by] }}"
+            data: { timestamp: "{{ (now().timestamp() + c.c * 3600) | int }}" }
+
+  chore_release:
+    alias: Chores - Give back a turn and cancel its cooldown
+    mode: queued
+    max: 20
+    fields:
+      kid: { description: "j or l", example: l }
+      chore: { description: "Chore slot", example: c11 }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      n: "input_number.chore_{{ chore }}_n_{{ kid }}"
+      # On a solo chore, leave the cooldown alone if someone else has started a newer one
+      mine: "{{ not c.s | default(false) or is_state('input_select.chore_' ~ chore ~ '_by', kid) }}"
+    sequence:
+      - action: input_number.set_value
+        target: { entity_id: "{{ n }}" }
+        data: { value: "{{ [0, states(n) | int(0) - 1] | max }}" }
+      - if: "{{ mine | bool(true) }}"
+        then:
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: "{{ ['input_datetime.chore_' ~ chore ~ '_until_j', 'input_datetime.chore_' ~ chore ~ '_until_l'] if c.s | default(false) else ['input_datetime.chore_' ~ chore ~ '_until_' ~ kid] }}"
+            data: { timestamp: "{{ (now().timestamp() - 60) | int }}" }
+
+  chore_parent_did:
+    alias: Chores - A parent did it
+    description: Solo chores only. Uses one of today's turns and starts the cooldown. No points.
+    mode: queued
+    fields:
+      chore: { description: "Chore slot", example: c11 }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      kid: j
+      now_is: >
+        {% if not c or not c.s %}none{% else %}
+        {% set st = states('input_select.chore_' ~ 'j' ~ '_' ~ c.k) %}
+        {% set cnt = (states('input_number.chore_' ~ c.k ~ '_n_j') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_l') | int(0) + states('input_number.chore_' ~ c.k ~ '_n_p') | int(0)) if c.s else states('input_number.chore_' ~ c.k ~ '_n_' ~ 'j') | int(0) %}
+        {% set u = as_timestamp(states('input_datetime.chore_' ~ c.k ~ '_until_' ~ 'j'), 0) %}
+        {% set cool = c.c > 0 and now().timestamp() < u %}
+        {% set e = 'P' if st == 'pending' else ('D' if st == 'done' else 'X') if cnt >= c.m else ('D' if st == 'done' else 'C') if cool else 'T' %}
+        {{ 'open' if cnt < c.m and not cool else 'locked' }}{% endif %}
+    sequence:
+      - condition: template
+        value_template: "{{ now_is == 'open' }}"
+      - action: script.chore_start_cooldown
+        data: { by: p, chore: "{{ chore }}" }
+
+  chore_reopen:
+    alias: Chores - Reopen now
+    description: Solo chores only. Ends the cooldown and, if today's max is used up, allows one more.
+    mode: queued
+    fields:
+      chore: { description: "Chore slot", example: c11 }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      kids: "{{ states('input_number.chore_' ~ chore ~ '_n_j') | int(0) + states('input_number.chore_' ~ chore ~ '_n_l') | int(0) }}"
+      p: "{{ states('input_number.chore_' ~ chore ~ '_n_p') | int(0) }}"
+    sequence:
+      - condition: template
+        value_template: "{{ c.s | default(false) }}"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id:
+            - "input_datetime.chore_{{ chore }}_until_j"
+            - "input_datetime.chore_{{ chore }}_until_l"
+        data: { timestamp: "{{ (now().timestamp() - 60) | int }}" }
+      - if: "{{ kids + p >= c.m }}"
+        then:
+          - action: input_number.set_value
+            target: { entity_id: "input_number.chore_{{ chore }}_n_p" }
+            data: { value: "{{ c.m - 1 - kids }}" }
+
+  chore_resolve:
+    alias: Chores - Approve or reject
+    mode: queued
+    max: 20
+    fields:
+      kid: { description: "j or l", example: j }
+      chore: { description: "Chore slot", example: c10 }
+      approve: { description: "true to award points", example: true }
+    variables:
+      c: "{{ state_attr('sensor.chore_catalog', 'chores') | selectattr('k', 'eq', chore) | list | first | default({}) }}"
+      sel: "input_select.chore_{{ kid }}_{{ chore }}"
+      ctr: "counter.chore_{{ kid }}_points"
+      pts: "{{ (c[kid] if c else 0) | int(0) }}"
+    sequence:
+      - action: notify.mobile_app_jack_phone
+        continue_on_error: true
+        data:
+          message: clear_notification
+          data:
+            tag: "chore_{{ kid }}_{{ chore }}"
+      - action: notify.mobile_app_emma_iphone
+        continue_on_error: true
+        data:
+          message: clear_notification
+          data:
+            tag: "chore_{{ kid }}_{{ chore }}"
+      - condition: template
+        value_template: "{{ states(sel) == 'pending' }}"
+      - if: "{{ approve | bool(false) }}"
+        then:
+          - action: input_select.select_option
+            target: { entity_id: "{{ sel }}" }
+            data: { option: done }
+          - action: counter.set_value
+            target: { entity_id: "{{ ctr }}" }
+            data: { value: "{{ states(ctr) | int(0) + pts }}" }
+        else:
+          - action: input_select.select_option
+            target: { entity_id: "{{ sel }}" }
+            data: { option: todo }
+          - action: script.chore_release
+            data: { kid: "{{ kid }}", chore: "{{ chore }}" }
+
+  chore_load_starting_list:
+    alias: Chores - Load the starting list
+    description: Overwrites the chore and prize lists with the original starting list.
+    mode: single
+    sequence:
+      - repeat:
+          for_each:
+            - { s: c01, n: "Make bed", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c02, n: "Brush teeth (AM)", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c03, n: "Brush teeth (PM)", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c04, n: "Dressed and ready", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c05, n: "Clothes in hamper", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c06, n: "Pack backpack", t: Routine, r: "School nights (Sun-Thu)", j: 2, l: 2, w: Together, h: 0, m: 1 }
+            - { s: c07, n: "Dishes to the sink", t: Routine, r: "Every day", j: 1, l: 1, w: Together, h: 0, m: 1 }
+            - { s: c08, n: "Reading time", t: Routine, r: "Every day", j: 2, l: 2, w: Together, h: 0, m: 1 }
+            - { s: c09, n: "Homework done", t: Routine, r: "School days (Mon-Fri)", j: 2, l: 2, w: Together, h: 0, m: 1 }
+            - { s: c10, n: "Clean bedroom", t: Needs approval, r: "Weekly", j: 5, l: 5, w: Together, h: 0, m: 1 }
+            - { s: c11, n: "Feed pet / water", t: Needs approval, r: "Every day", j: 2, l: 2, w: Solo, h: 4, m: 2 }
+            - { s: c12, n: "Set table", t: Needs approval, r: "Every day", j: 3, l: 3, w: Solo, h: 0, m: 1 }
+            - { s: c13, n: "Unload dishwasher", t: Needs approval, r: "As needed", j: 4, l: 3, w: Solo, h: 0, m: 1 }
+            - { s: c14, n: "Put away laundry", t: Needs approval, r: "Weekly", j: 5, l: 4, w: Together, h: 0, m: 1 }
+            - { s: c15, n: "Wipe bathroom sink", t: Needs approval, r: "Weekly", j: 4, l: 0, w: Together, h: 0, m: 1 }
+            - { s: c16, n: "Yard work", t: Needs approval, r: "As needed", j: 6, l: 5, w: Together, h: 0, m: 1 }
+            - { s: c17, n: "Tidy playroom", t: Needs approval, r: "As needed", j: 4, l: 4, w: Together, h: 0, m: 1 }
+            - { s: c18, n: "Put away groceries", t: Needs approval, r: "As needed", j: 3, l: 3, w: Together, h: 0, m: 1 }
+            - { s: c19, n: "Extra job", t: Needs approval, r: "As needed", j: 5, l: 5, w: Together, h: 0, m: 1 }
+            - { s: c20, n: "Clear table", t: Needs approval, r: "Every day", j: 3, l: 3, w: Solo, h: 0, m: 1 }
+          sequence:
+            - action: input_number.set_value
+              target: { entity_id: "input_number.chore_{{ repeat.item.s }}_j" }
+              data: { value: "{{ repeat.item.j }}" }
+            - action: input_number.set_value
+              target: { entity_id: "input_number.chore_{{ repeat.item.s }}_l" }
+              data: { value: "{{ repeat.item.l }}" }
+            - action: input_select.select_option
+              target: { entity_id: "input_select.chore_{{ repeat.item.s }}_type" }
+              data: { option: "{{ repeat.item.t }}" }
+            - action: input_select.select_option
+              target: { entity_id: "input_select.chore_{{ repeat.item.s }}_repeat" }
+              data: { option: "{{ repeat.item.r }}" }
+            - action: input_select.select_option
+              target: { entity_id: "input_select.chore_{{ repeat.item.s }}_who" }
+              data: { option: "{{ repeat.item.w }}" }
+            - action: input_number.set_value
+              target: { entity_id: "input_number.chore_{{ repeat.item.s }}_cool" }
+              data: { value: "{{ repeat.item.h }}" }
+            - action: input_number.set_value
+              target: { entity_id: "input_number.chore_{{ repeat.item.s }}_max" }
+              data: { value: "{{ repeat.item.m }}" }
+            - action: input_text.set_value
+              target: { entity_id: "input_text.chore_{{ repeat.item.s }}_name" }
+              data: { value: "{{ repeat.item.n }}" }
+      - repeat:
+          for_each:
+            - { s: p01, n: "Dessert or family movie", c: 20 }
+            - { s: p02, n: "30 min extra screen time", c: 25 }
+            - { s: p03, n: "Stay up 30 min (weekend)", c: 40 }
+            - { s: p04, n: "Choose dinner", c: 50 }
+            - { s: p05, n: "Small toy or treat ($5)", c: 75 }
+            - { s: p06, n: "Ice cream or outing", c: 100 }
+            - { s: p07, n: "Friend sleepover", c: 150 }
+            - { s: p08, n: "Bigger toy or book ($20)", c: 200 }
+          sequence:
+            - action: input_number.set_value
+              target: { entity_id: "input_number.prize_{{ repeat.item.s }}_cost" }
+              data: { value: "{{ repeat.item.c }}" }
+            - action: input_text.set_value
+              target: { entity_id: "input_text.prize_{{ repeat.item.s }}_name" }
+              data: { value: "{{ repeat.item.n }}" }
+      - action: input_boolean.turn_on
+        target: { entity_id: input_boolean.chore_list_loaded }
+
+automation:
+  # First start with this file: fill in the starting list once.
+  - id: chores_first_start
+    alias: Chores - Load starting list once
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.chore_list_loaded
+        state: "off"
+    actions:
+      - action: script.chore_load_starting_list
+
+  # First start with the streak rules: set the defaults once. Change them any time after that.
+  - id: chores_streak_rules_first_start
+    alias: Chores - Set streak rules once
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.chore_streak_rules_loaded
+        state: "off"
+    actions:
+      - action: input_number.set_value
+        target: { entity_id: input_number.chore_streak_goal }
+        data: { value: 50 }
+      - action: input_number.set_value
+        target: { entity_id: input_number.chore_perfect_bonus }
+        data: { value: 2 }
+      - action: input_boolean.turn_on
+        target: { entity_id: input_boolean.chore_streak_rules_loaded }
+
+  # A chore was deleted (name cleared): clear its check marks so the slot can be reused.
+  - id: chores_slot_cleared
+    alias: Chores - Clear a deleted chore
+    mode: queued
+    max: 24
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_text.chore_c01_name
+          - input_text.chore_c02_name
+          - input_text.chore_c03_name
+          - input_text.chore_c04_name
+          - input_text.chore_c05_name
+          - input_text.chore_c06_name
+          - input_text.chore_c07_name
+          - input_text.chore_c08_name
+          - input_text.chore_c09_name
+          - input_text.chore_c10_name
+          - input_text.chore_c11_name
+          - input_text.chore_c12_name
+          - input_text.chore_c13_name
+          - input_text.chore_c14_name
+          - input_text.chore_c15_name
+          - input_text.chore_c16_name
+          - input_text.chore_c17_name
+          - input_text.chore_c18_name
+          - input_text.chore_c19_name
+          - input_text.chore_c20_name
+          - input_text.chore_c21_name
+          - input_text.chore_c22_name
+          - input_text.chore_c23_name
+          - input_text.chore_c24_name
+        to: ""
+    variables:
+      slot: "{{ trigger.entity_id | replace('input_text.chore_', '') | replace('_name', '') }}"
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id:
+            - "input_select.chore_j_{{ slot }}"
+            - "input_select.chore_l_{{ slot }}"
+        data: { option: todo }
+      - action: input_number.set_value
+        target:
+          entity_id: ["input_number.chore_{{ slot }}_n_j", "input_number.chore_{{ slot }}_n_l", "input_number.chore_{{ slot }}_n_p", "input_number.chore_{{ slot }}_cool"]
+        data: { value: 0 }
+      - action: input_number.set_value
+        target: { entity_id: "input_number.chore_{{ slot }}_max" }
+        data: { value: 1 }
+      - action: input_select.select_option
+        target: { entity_id: "input_select.chore_{{ slot }}_who" }
+        data: { option: Together }
+
+  # Refresh Waze drive times every 3 min, only for whoever is away.
+  - id: fl_waze_refresh
+    alias: "FL refresh Waze ETA"
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/3"
+    actions:
+      - if: "{{ not is_state('person.jack', 'home') }}"
+        then:
+          - action: homeassistant.update_entity
+            target: { entity_id: sensor.waze_jack_to_home }
+      - if: "{{ not is_state('person.emma', 'home') }}"
+        then:
+          - action: homeassistant.update_entity
+            target: { entity_id: sensor.waze_emma_to_home }
+
+  - id: chores_approval_response
+    alias: Chores - Parent approval response
+    mode: queued
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+    conditions:
+      - condition: template
+        value_template: "{{ (trigger.event.data.action | default('') | string).startswith('CHORE_') }}"
+    actions:
+      - variables:
+          p: "{{ trigger.event.data.action.split('|') }}"
+      - action: script.chore_resolve
+        data:
+          kid: "{{ p[1] }}"
+          chore: "{{ p[2] }}"
+          approve: "{{ p[0] == 'CHORE_OK' }}"
+
+  - id: chores_nightly_rollover
+    alias: Chores - Nightly streaks and reset
+    mode: single
+    triggers:
+      - trigger: time
+        at: "23:55:00"
+    actions:
+      - repeat:
+          for_each: [j, l]
+          sequence:
+            - variables:
+                k: "{{ repeat.item }}"
+                who: "{{ 'Jenny' if k == 'j' else 'Lucy' }}"
+                streak: "counter.chore_{{ k }}_streak"
+                bank: "counter.chore_{{ k }}_points"
+                # Daily routines she had today, how many she did, and how many keep the streak
+                day: >
+                  {% set ns = namespace(d=0, t=0) %}
+                  {% for c in state_attr('sensor.chore_catalog', 'chores') or []
+                       if c.t == 'r' and c.f == 'd' and not c.s and c[k] is not none and (c.days is none or (now().weekday() in c.days and not is_state('input_boolean.chore_school_break', 'on'))) %}
+                    {% set ns.t = ns.t + 1 %}
+                    {% if is_state('input_select.chore_' ~ k ~ '_' ~ c.k, 'done') %}{% set ns.d = ns.d + 1 %}{% endif %}
+                  {% endfor %}
+                  {% set need = [1, (ns.t * states('input_number.chore_streak_goal') | float(50) / 100) | round(0, 'ceil') | int] | max %}
+                  {{ {'done': ns.d, 'total': ns.t, 'keep': ns.t == 0 or ns.d >= need, 'perfect': ns.t > 0 and ns.d == ns.t} }}
+                extra: "{{ states('input_number.chore_perfect_bonus') | int(0) if day.perfect else 0 }}"
+                to_reset: >
+                  {% set ns = namespace(l=[]) %}
+                  {% for c in state_attr('sensor.chore_catalog', 'chores') or []
+                       if c[k] is not none and (c.f != 'w' or now().weekday() == 6) %}
+                    {% set e = 'input_select.chore_' ~ k ~ '_' ~ c.k %}
+                    {% if states(e) == 'done' %}{% set ns.l = ns.l + [e] %}{% endif %}
+                  {% endfor %}{{ ns.l }}
+            # Every routine done: perfect-day bonus
+            - if: "{{ extra > 0 }}"
+              then:
+                - action: counter.set_value
+                  target: { entity_id: "{{ bank }}" }
+                  data: { value: "{{ states(bank) | int(0) + extra }}" }
+            - if: "{{ day.keep }}"
+              then:
+                - action: counter.increment
+                  target: { entity_id: "{{ streak }}" }
+                - variables:
+                    n: "{{ states(streak) | int(0) }}"
+                    bonus: "{{ {3: 5, 7: 15, 30: 50}.get(n, 0) }}"
+                - if: "{{ bonus > 0 }}"
+                  then:
+                    - action: counter.set_value
+                      target: { entity_id: "{{ bank }}" }
+                      data: { value: "{{ states(bank) | int(0) + bonus }}" }
+                    - action: persistent_notification.create
+                      data:
+                        title: "Streak bonus"
+                        message: "{{ who }} hit a {{ n }}-day streak: +{{ bonus }} points"
+              else:
+                - action: counter.reset
+                  target: { entity_id: "{{ streak }}" }
+            - if: "{{ to_reset | length > 0 }}"
+              then:
+                - action: input_select.select_option
+                  target: { entity_id: "{{ to_reset }}" }
+                  data: { option: todo }
+      - variables:
+          counts: >
+            {% set ns = namespace(l=[]) %}
+            {% for c in state_attr('sensor.chore_catalog', 'chores') or [] if c.f != 'w' or now().weekday() == 6 %}
+              {% for w in ['j', 'l', 'p'] %}{% set ns.l = ns.l + ['input_number.chore_' ~ c.k ~ '_n_' ~ w] %}{% endfor %}
+            {% endfor %}{{ ns.l }}
+      - if: "{{ counts | length > 0 }}"
+        then:
+          - action: input_number.set_value
+            target: { entity_id: "{{ counts }}" }
+            data: { value: 0 }
+
+  # Kitchen leak: both phones, loud even on silent
+  - id: family_board_leak_alert
+    alias: House - Kitchen leak to both phones
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.leak_sensor_kitchen_sink_moisture
+        to: "on"
+    actions:
+      - action: notify.mobile_app_jack_phone
+        continue_on_error: true
+        data:
+          title: "Water leak: kitchen sink"
+          message: "The sensor under the kitchen sink is wet. Started {{ now().strftime('%-I:%M %p') }}."
+          data:
+            tag: leak_kitchen
+            ttl: 0
+            priority: high
+            channel: alarm_stream
+      - action: notify.mobile_app_emma_iphone
+        continue_on_error: true
+        data:
+          title: "Water leak: kitchen sink"
+          message: "The sensor under the kitchen sink is wet. Started {{ now().strftime('%-I:%M %p') }}."
+          data:
+            tag: leak_kitchen
+            push:
+              interruption-level: critical
+              sound: { name: default, critical: 1, volume: 1.0 }

@@ -1,0 +1,3017 @@
+# Family Board - Waveshare ESP32-S3-Touch-LCD-7B (1024x600)
+# Needs ha_family_board.yaml loaded in Home Assistant (that file goes in /config/package/, this one does not).
+# Chore taps call script.chore_tap: in HA, Settings > Devices & services > ESPHome > Family Board > Configure,
+# turn on "Allow the device to perform Home Assistant actions".
+# The chore list is edited in Home Assistant (Home Dashboard > Chores > Edit chores); no reflash needed.
+# First flash: use the USB-C port marked UART. After that, install wirelessly.
+# secrets.yaml: wifi_ssid, wifi_password, api_encryption_key, ota_password (see secrets.yaml.example)
+
+esphome:
+  name: family-board
+  friendly_name: Family Board
+  min_version: 2026.7.0         # first version with the backlight/IO chip driver built in
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true  # stops the picture jumping during flash writes
+
+psram:
+  mode: octal
+  speed: 80MHz                  # 120MHz boot-loops some of these boards
+
+logger:
+  hardware_uart: UART0          # logs on the UART USB-C port
+api:
+  encryption:
+    key: !secret api_encryption_key
+ota:
+  - platform: esphome
+    password: !secret ota_password
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time:
+      - hours: 22
+        minutes: 0
+        seconds: 0
+        then:
+          - if:                 # New Year's Eve with the New Year theme: stay bright until 12:30 AM
+              condition:
+                lambda: |-
+                  auto t = id(ha_time).now();
+                  return t.month == 12 && t.day_of_month == 31 && id(board_look).state.find("|y") != std::string::npos;
+              else:
+                - light.turn_on: { id: backlight, brightness: 15% }
+      - hours: 0
+        minutes: 30
+        seconds: 0
+        then:
+          - if:
+              condition:
+                lambda: |-
+                  auto t = id(ha_time).now();
+                  return t.month == 1 && t.day_of_month == 1;
+              then:
+                - light.turn_on: { id: backlight, brightness: 15% }
+      - hours: 6
+        minutes: 30
+        seconds: 0
+        then:
+          - light.turn_on: { id: backlight, brightness: 100% }
+
+# ---------------- Hardware ----------------
+i2c:
+  - id: bus_a
+    sda: GPIO8
+    scl: GPIO9
+    frequency: 400kHz
+    scan: true
+
+# On-board CH32V003: 1 = touch reset, 2 = backlight enable, 3 = LCD reset, 6 = LCD power
+waveshare_io_ch32v003:
+  - id: io_hub
+    i2c_id: bus_a
+    address: 0x24
+
+power_supply:
+  - id: backlight_enable
+    pin: { waveshare_io_ch32v003: io_hub, number: 2, mode: { output: true } }
+    enable_time: 0s
+    keep_on_time: 0s
+
+output:
+  - platform: waveshare_io_ch32v003
+    id: backlight_pwm
+    waveshare_io_ch32v003_id: io_hub
+    inverted: true              # this board dims backwards
+    zero_means_zero: true
+    power_supply: backlight_enable
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: Backlight
+    id: backlight
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_rgb
+    id: panel
+    model: RPI
+    dimensions: { width: 1024, height: 600 }
+    color_order: RGB
+    invert_colors: false
+    update_interval: never
+    auto_clear_enabled: false
+    reset_pin: { waveshare_io_ch32v003: io_hub, number: 3 }
+    enable_pin: { waveshare_io_ch32v003: io_hub, number: 6 }
+    de_pin: GPIO5
+    hsync_pin: { number: GPIO46, ignore_strapping_warning: true }
+    vsync_pin: { number: GPIO3, ignore_strapping_warning: true }
+    pclk_pin: GPIO7
+    pclk_frequency: 30MHz       # if the picture shimmers or drifts, try 26.67MHz, then 20MHz
+    pclk_inverted: true
+    hsync_pulse_width: 162
+    hsync_back_porch: 152
+    hsync_front_porch: 48
+    vsync_pulse_width: 45
+    vsync_back_porch: 13
+    vsync_front_porch: 3
+    data_pins:
+      red: [GPIO1, GPIO2, GPIO42, GPIO41, GPIO40]
+      green:
+        - GPIO39
+        - { number: GPIO0, ignore_strapping_warning: true }
+        - { number: GPIO45, ignore_strapping_warning: true }
+        - GPIO48
+        - GPIO47
+        - GPIO21
+      blue: [GPIO14, GPIO38, GPIO18, GPIO17, GPIO10]
+
+touchscreen:
+  - platform: gt911
+    id: tsc
+    i2c_id: bus_a
+    display: panel
+    interrupt_pin: GPIO4
+    reset_pin: { waveshare_io_ch32v003: io_hub, number: 1 }
+
+# Header clocks, refreshed every 30 s
+interval:
+  - interval: 30s
+    then:
+      - lvgl.label.update: { id: m_clock, text: { time_format: "%A, %b %d   %I:%M %p", time: ha_time } }
+      - lvgl.label.update: { id: t_clock, text: { time_format: "%A, %b %d   %I:%M %p", time: ha_time } }
+      - lvgl.label.update: { id: dj_clock, text: { time_format: "%I:%M %p", time: ha_time } }
+      - lvgl.label.update: { id: de_clock, text: { time_format: "%I:%M %p", time: ha_time } }
+  # Lights twinkle
+  - interval: 1200ms
+    then:
+      - lambda: |-
+          if (lv_obj_is_hidden((lv_obj_t *) id(lights))) return;
+          static bool odd = false;
+          odd = !odd;
+          lv_obj_t *l[] = {(lv_obj_t *) id(xl_0), (lv_obj_t *) id(xl_1), (lv_obj_t *) id(xl_2), (lv_obj_t *) id(xl_3), (lv_obj_t *) id(xl_4), (lv_obj_t *) id(xl_5), (lv_obj_t *) id(xl_6), (lv_obj_t *) id(xl_7), (lv_obj_t *) id(xl_8), (lv_obj_t *) id(xl_9), (lv_obj_t *) id(xl_10), (lv_obj_t *) id(xl_11), (lv_obj_t *) id(xl_12), (lv_obj_t *) id(xl_13), (lv_obj_t *) id(xl_14), (lv_obj_t *) id(xl_15), (lv_obj_t *) id(xl_16), (lv_obj_t *) id(xl_17), (lv_obj_t *) id(xl_18), (lv_obj_t *) id(xl_19), (lv_obj_t *) id(xl_20), (lv_obj_t *) id(xl_21), (lv_obj_t *) id(xl_22), (lv_obj_t *) id(xl_23), (lv_obj_t *) id(xl_24), (lv_obj_t *) id(xl_25)};
+          for (int i = 0; i < 26; i++) lv_obj_set_style_bg_opa(l[i], ((i % 2) == 1) == odd ? 255 : 90, LV_PART_MAIN);
+  # Falling shapes and weather icon (Home page only), and the New Year countdown (any page).
+  # All of it is painted by one draw function, so it adds only one object.
+  - interval: 120ms
+    then:
+      - lambda: |-
+          struct Fx {
+            std::string look, kind;
+            int n = 0, tick = 0, big = 0;       // big: 1-10 = countdown digit, 2027 etc. = the new year
+            uint32_t c[3] = {0, 0, 0}, page = 0;
+            std::string icon;
+            bool home = false, icon_ok = true;
+            struct Pt { int x, y; };
+
+            // position of shape i at tick t
+            Pt at(int i, int t) const {
+              int bx = (i * 373 + 40) % 1000, by = i * 167;
+              int sway = (t / 2 + i * 7) % 40;
+              if (sway > 20) sway = 40 - sway;
+              if (kind == "snow") return {bx + sway, (by + t * (2 + i % 3)) % 620 - 10};
+              if (kind == "confetti") return {bx + sway / 2, (by + t * (4 + i % 3)) % 630 - 15};
+              if (kind == "rain") return {bx, (by + t * (26 + i % 3 * 5)) % 640 - 20};
+              if (kind == "hearts") return {bx + sway, 610 - (by + t * (2 + i % 2)) % 650};
+              if (kind == "eggs") return {bx + sway / 2, (by + t * (2 + i % 2)) % 660 - 40};
+              if (kind == "leaves") return {(bx + t * (9 + i % 3 * 3)) % 1080 - 30, (by + i * 31) % 560 + sway};
+              if (kind == "clouds") return {(i * 390 + t / 4 * 2) % 1240 - 210, 60 + i % 3 * 190};
+              return {bx, (i * 167) % 590};     // stars stay put
+            }
+            int reach() const { return kind == "clouds" ? 210 : kind == "eggs" || kind == "hearts" ? 30 : 18; }
+
+            static void box(lv_layer_t *ly, int x, int y, int w, int h, int r, uint32_t col, int opa = 255) {
+              const lv_area_t &k = ly->_clip_area;
+              if (x > k.x2 || y > k.y2 || x + w <= k.x1 || y + h <= k.y1) return;
+              lv_draw_rect_dsc_t d;
+              lv_draw_rect_dsc_init(&d);
+              d.bg_color = lv_color_hex(col);
+              d.bg_opa = opa;
+              d.radius = r;
+              lv_area_t a = {x, y, x + w - 1, y + h - 1};
+              lv_draw_rect(ly, &d, &a);
+            }
+            static void cloud(lv_layer_t *ly, int x, int y, int u, uint32_t col, int opa = 255) {   // 10u wide, 6u tall
+              box(ly, x + u * 2, y + u, u * 4, u * 4, 999, col, opa);
+              box(ly, x + u * 4, y, u * 9 / 2, u * 9 / 2, 999, col, opa);
+              box(ly, x, y + u * 3, u * 10, u * 3, 999, col, opa);
+            }
+            void shape(lv_layer_t *ly, int i) const {
+              Pt p = at(i, tick);
+              uint32_t col = c[i % 3];
+              if (kind == "snow") {
+                int s = 4 + i % 3 * 2;
+                box(ly, p.x, p.y, s, s, 4, col, 190);
+              } else if (kind == "confetti") {
+                int w[] = {10, 7, 3, 7};        // flutters as it falls
+                box(ly, p.x, p.y, w[(tick / 2 + i) % 4], 8, 1, col, 220);
+              } else if (kind == "rain") {
+                box(ly, p.x, p.y, 2, 14, 1, col, 150);
+              } else if (kind == "leaves") {
+                int h[] = {8, 5, 3, 5};
+                box(ly, p.x, p.y, 15, h[(tick / 3 + i) % 4], 4, col, 220);
+              } else if (kind == "stars") {
+                int o = (tick / 3 + i * 5) % 16;
+                box(ly, p.x, p.y, 3 + i % 2, 3 + i % 2, 2, col, 90 + (o < 8 ? o : 16 - o) * 18);
+              } else if (kind == "clouds") {
+                static const int16_t bump[4][3] = {{36, 60, 24}, {82, 42, 42}, {132, 54, 32}, {168, 62, 22}};
+                for (int y = 0; y < 84; y++) {     // row by row, so the see-through parts never overlap
+                  int lo = 999, hi = -1;
+                  for (auto &u : bump) {
+                    int dy = y - u[1], q = u[2] * u[2] - dy * dy;
+                    if (q <= 0) continue;
+                    int hw = (int) sqrtf(q);
+                    lo = std::min(lo, u[0] - hw);
+                    hi = std::max(hi, u[0] + hw);
+                  }
+                  if (hi > lo) box(ly, p.x + lo, p.y + y, hi - lo, 1, 0, col, 26);
+                }
+              } else if (kind == "hearts") {
+                int s = 14 + i % 3 * 4, r = s / 2 + 1, top = s * 3 / 10;
+                box(ly, p.x, p.y, r, r, 99, col);
+                box(ly, p.x + s - r, p.y, r, r, 99, col);
+                for (int y = top; y < s; y++) {
+                  int half = (s - y) * s / 2 / (s - top);
+                  if (half > 0) box(ly, p.x + s / 2 - half, p.y + y, half * 2, 1, 0, col);
+                }
+              } else if (kind == "eggs") {
+                box(ly, p.x + 3, p.y, 16, 22, 8, col);
+                box(ly, p.x, p.y + 6, 22, 22, 11, col);
+                uint32_t band = c[(i + 1) % 3];
+                box(ly, p.x + 1, p.y + 11, 20, 3, 1, band);
+                box(ly, p.x, p.y + 17, 22, 3, 1, band);
+              }
+            }
+            void weather(lv_layer_t *ly) const {      // about 48x44, right of the headline
+              int x = 575, y = 38;
+              bool cl = icon.find('c') != std::string::npos;
+              if (cl) x += 10, y -= 6;
+              if (icon.find('s') != std::string::npos) {
+                static const int8_t ray[8][2] = {{19, 0}, {13, 13}, {0, 19}, {-13, 13}, {-19, 0}, {-13, -13}, {0, -19}, {13, -13}};
+                box(ly, x - 12, y - 12, 25, 25, 13, 0xFFD23F);
+                for (auto &r : ray) box(ly, x + r[0] - 2, y + r[1] - 2, 5, 5, 3, 0xFFD23F);
+              }
+              if (icon.find('m') != std::string::npos) {
+                box(ly, x - 14, y - 14, 28, 28, 14, 0xF3EBC8);
+                box(ly, x - 5, y - 18, 26, 26, 13, page);
+              }
+              if (cl) cloud(ly, 552, 28, 4, 0xDCE5EC);
+              if (icon.find('r') != std::string::npos)
+                for (int i = 0; i < 3; i++) box(ly, 559 + i * 11, 54, 3, 8, 1, 0x7CC4F5);
+              if (icon.find('n') != std::string::npos)
+                for (int i = 0; i < 3; i++) box(ly, 558 + i * 11, 55, 5, 5, 3, 0xFFFFFF);
+              if (icon.find('b') != std::string::npos)
+                for (int i = 0; i < 18; i++) box(ly, (i < 9 ? 575 : 577) - i / 2, 45 + i, i == 8 || i == 9 ? 10 : 5, 1, 0, 0xFFD23F);
+              if (icon.find('w') != std::string::npos) {
+                box(ly, 552, 26, 34, 4, 2, 0xDCE5EC);
+                box(ly, 558, 36, 40, 4, 2, 0xDCE5EC);
+                box(ly, 552, 46, 28, 4, 2, 0xDCE5EC);
+              }
+            }
+            void digit(lv_layer_t *ly, int v, int x, int y, int w, int th) const {   // seven bars
+              static const uint8_t seg[10] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F};
+              uint8_t m = seg[v];
+              const uint32_t g = 0xF5C542;
+              int h = w * 2 - th;               // total height
+              int mid = y + (h - th) / 2, half = (h - th) / 2 + th;
+              if (m & 1) box(ly, x, y, w, th, th / 2, g);
+              if (m & 64) box(ly, x, mid, w, th, th / 2, g);
+              if (m & 8) box(ly, x, y + h - th, w, th, th / 2, g);
+              if (m & 32) box(ly, x, y, th, half, th / 2, g);
+              if (m & 2) box(ly, x + w - th, y, th, half, th / 2, g);
+              if (m & 16) box(ly, x, mid, th, half, th / 2, g);
+              if (m & 4) box(ly, x + w - th, mid, th, half, th / 2, g);
+            }
+            void draw(lv_layer_t *ly) const {
+              if (big > 10) {
+                for (int i = 0, v = big; i < 4; i++, v /= 10) digit(ly, v % 10, 762 - i * 200, 110, 150, 32);
+              } else if (big == 10) {
+                digit(ly, 1, 262, 100, 220, 46);
+                digit(ly, 0, 542, 100, 220, 46);
+              } else if (big > 0) {
+                digit(ly, big, 402, 100, 220, 46);
+              }
+              if (home && icon_ok && !big) weather(ly);
+              if ((home && !big) || big > 10)
+                for (int i = 0; i < n; i++) shape(ly, i);
+            }
+          };
+          static Fx fx;
+          lv_obj_t *o = (lv_obj_t *) id(fx_layer);
+          static bool ready = false;
+          if (!ready) {
+            ready = true;
+            lv_obj_add_event_cb(o, [](lv_event_t *e) {
+              ((Fx *) lv_event_get_user_data(e))->draw(lv_event_get_layer(e));
+            }, LV_EVENT_DRAW_MAIN, &fx);
+          }
+          const std::string &look = id(board_look).state;
+          if (look != fx.look) {
+            fx.look = look;
+            std::vector<std::string> f;
+            for (size_t p = 0; p <= look.size();) {
+              size_t e = look.find('|', p);
+              if (e == std::string::npos) e = look.size();
+              f.push_back(look.substr(p, e - p));
+              p = e + 1;
+            }
+            if (f.size() >= 16 && f[0] == "v2") {
+              auto hex = [](const std::string &s) { return (uint32_t) strtoul(s.c_str(), nullptr, 16); };
+              fx.page = hex(f[1]);
+              fx.kind = f[9];
+              fx.n = atoi(f[10].c_str());
+              if (fx.n < 0 || fx.kind == "none") fx.n = 0;
+              if (fx.n > 24) fx.n = 24;         // LVGL redraws the whole screen past 32 changes
+              for (int i = 0; i < 3; i++) fx.c[i] = hex(f[11 + i]);
+              fx.icon = f[14];
+              fx.icon_ok = f[15].find('a') == std::string::npos;    // alerts need the room
+            }
+            lv_obj_invalidate(o);
+          }
+          fx.home = lv_screen_active() == id(main_page)->obj;
+          // New Year: last 10 seconds, then the year for 20 seconds
+          int big = 0;
+          auto t = id(ha_time).now();
+          if (t.is_valid() && look.find("|y") != std::string::npos) {
+            if (t.month == 12 && t.day_of_month == 31 && t.hour == 23 && t.minute == 59 && t.second >= 50) big = 60 - t.second;
+            if (t.month == 1 && t.day_of_month == 1 && t.hour == 0 && t.minute == 0 && t.second < 20) big = t.year;
+          }
+          if (big != fx.big) {
+            fx.big = big;
+            lv_obj_set_hidden((lv_obj_t *) id(ny_big), big == 0);
+            lv_obj_set_hidden((lv_obj_t *) id(ny_text), big <= 10);
+            lv_obj_invalidate(o);
+          }
+          if (fx.n == 0 || !(big > 10 || (fx.home && big == 0))) return;
+          if (fx.kind == "clouds" && ++fx.tick % 4) return;     // slow and large: redraw less often
+          int was = fx.kind == "clouds" ? fx.tick - 4 : fx.tick++;
+          if (fx.kind == "stars" && fx.tick % 3) return;
+          int r = fx.reach();
+          for (int i = 0; i < fx.n; i++) {
+            Fx::Pt a = fx.at(i, was), b = fx.at(i, fx.tick);
+            if (abs(a.x - b.x) > 100 || abs(a.y - b.y) > 100) {   // wrapped around: clear the old spot
+              lv_area_t gone = {a.x - 4, a.y - 4, a.x + r, a.y + r};
+              lv_obj_invalidate_area(o, &gone);
+              a = b;
+            }
+            lv_area_t k = {std::min(a.x, b.x) - 4, std::min(a.y, b.y) - 4, std::max(a.x, b.x) + r, std::max(a.y, b.y) + (fx.kind == "clouds" ? 90 : r)};
+            lv_obj_invalidate_area(o, &k);
+          }
+
+# ---------------- Data from HA ----------------
+globals:
+  - id: alert_seen           # alerts dismissed with "Got it"
+    type: std::vector<std::string>
+  - id: alert_now            # id of the alert on screen, empty if none
+    type: std::string
+  - id: bright_page          # true when a theme uses a bright background
+    type: bool
+  - id: pin_kid              # 0 = Jenny, 1 = Lucy
+    type: int
+    initial_value: "0"
+  - id: pin_entry
+    type: std::string
+  - id: pin_ok
+    type: bool
+    initial_value: "false"
+  - id: j_slots
+    type: int[24]
+  - id: l_slots
+    type: int[24]
+
+script:
+  - id: alert_ok
+    then:
+      - lambda: |-
+          id(alert_seen).push_back(id(alert_now));
+          if (id(alert_seen).size() > 8) id(alert_seen).erase(id(alert_seen).begin());
+      - script.execute: alert_show
+  # Show the first alert that has not been dismissed. A new alert turns the screen up to full;
+  # when the last one goes, it dims again if it is night.
+  - id: alert_show
+    then:
+      - lambda: |-
+          const std::string x = id(board_alerts).state;
+          std::string found, color, title, info;
+          for (size_t p = x.find('|'); p != std::string::npos && found.empty();) {
+            size_t e = x.find('|', p + 1);
+            std::string one = x.substr(p + 1, (e == std::string::npos ? x.size() : e) - p - 1);
+            p = e;
+            size_t a = one.find('^'), b = one.find('^', a + 1), c = one.find('^', b + 1);
+            if (a == std::string::npos || b == std::string::npos || c == std::string::npos) continue;
+            std::string key = one.substr(a + 1, b - a - 1);
+            bool seen = false;
+            for (auto &s : id(alert_seen)) seen = seen || s == key;
+            if (seen) continue;
+            found = key;
+            color = one.substr(0, a);
+            title = one.substr(b + 1, c - b - 1);
+            info = one.substr(c + 1);
+          }
+          bool was = !id(alert_now).empty(), fresh = !found.empty() && found != id(alert_now);
+          id(alert_now) = found;
+          lv_obj_set_hidden((lv_obj_t *) id(alert_bar), found.empty());
+          if (!found.empty()) {
+            lv_obj_set_style_bg_color((lv_obj_t *) id(alert_bar), lv_color_hex(color == "r" ? 0xB3261E : 0x8A5A00), LV_PART_MAIN);
+            lv_label_set_text(id(alert_title), ("\xEF\x81\xB1  " + title).c_str());
+            lv_label_set_text(id(alert_info), info.c_str());
+          }
+          if (fresh) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(1.0f);
+            call.perform();
+          } else if (was && found.empty()) {
+            auto t = id(ha_time).now();
+            int m = t.hour * 60 + t.minute;
+            bool party = id(board_look).state.find("|y") != std::string::npos &&
+                         ((t.month == 12 && t.day_of_month == 31) || (t.month == 1 && t.day_of_month == 1 && m < 30));
+            if (t.is_valid() && (m >= 22 * 60 || m < 6 * 60 + 30) && !party) {
+              auto call = id(backlight).turn_on();
+              call.set_brightness(0.15f);
+              call.perform();
+            }
+          }
+  # Kid card tapped: ask for her PIN if one is set in Home Assistant, otherwise open her page
+  - id: open_kid
+    parameters:
+      kid: int
+    then:
+      - lambda: |-
+          id(pin_kid) = kid;
+          id(pin_entry).clear();
+          std::string pin = kid == 0 ? id(j_pin).state : id(l_pin).state;
+          id(pin_ok) = pin.size() != 4 || pin.find_first_not_of("0123456789") != std::string::npos;
+          lv_label_set_text(id(pin_title), kid == 0 ? "Jenny" : "Lucy");
+          lv_obj_set_style_text_color(id(pin_title), lv_color_hex(id(bright_page) ? 0xFFFFFF : kid == 0 ? 0xFF7AB6 : 0xB18CFF), LV_PART_MAIN);
+          lv_label_set_text(id(pin_msg), "Enter your PIN");
+          lv_label_set_text(id(pin_dots), "_  _  _  _");
+      - if:
+          condition:
+            lambda: "return id(pin_ok);"
+          then:
+            - script.execute: show_kid
+          else:
+            - lvgl.page.show: pin_page
+  - id: show_kid
+    then:
+      - if:
+          condition:
+            lambda: "return id(pin_kid) == 0;"
+          then:
+            - lvgl.page.show: chores_j
+          else:
+            - lvgl.page.show: chores_l
+  # Keypad: 0-9 = digit, 10 = clear, 11 = backspace
+  - id: pin_key
+    mode: queued
+    parameters:
+      key: int
+    then:
+      - lambda: |-
+          id(pin_ok) = false;
+          if (key < 10 && id(pin_entry).size() < 4) id(pin_entry) += (char) ('0' + key);
+          if (key == 10) id(pin_entry).clear();
+          if (key == 11 && !id(pin_entry).empty()) id(pin_entry).pop_back();
+          lv_label_set_text(id(pin_msg), "Enter your PIN");
+          if (id(pin_entry).size() == 4) {
+            std::string pin = id(pin_kid) == 0 ? id(j_pin).state : id(l_pin).state;
+            id(pin_ok) = id(pin_entry) == pin;
+            if (!id(pin_ok)) lv_label_set_text(id(pin_msg), "That's not it. Try again.");
+            id(pin_entry).clear();
+          }
+          std::string dots;
+          for (int i = 0; i < 4; i++) {
+            if (i > 0) dots += "  ";
+            dots += i < (int) id(pin_entry).size() ? "\xE2\x80\xA2" : "_";
+          }
+          lv_label_set_text(id(pin_dots), dots.c_str());
+      - if:
+          condition:
+            lambda: "return id(pin_ok);"
+          then:
+            - script.execute: show_kid
+  - id: tap_chore
+    mode: queued
+    parameters:
+      kid: string
+      slot: int
+    then:
+      - homeassistant.action:
+          action: script.chore_tap
+          data:
+            kid: !lambda "return kid;"
+            chore: !lambda |-
+              char key[8];
+              snprintf(key, sizeof(key), "c%02d", slot);
+              return std::string(key);
+  - id: dj_footer
+    then:
+      - lvgl.label.update:
+          id: dj_foot
+          text: { format: "Since %s  |  %s", args: ['id(j_since).state.c_str()', 'id(j_reach).state.c_str()'] }
+  - id: de_footer
+    then:
+      - lvgl.label.update:
+          id: de_foot
+          text: { format: "Since %s  |  %s", args: ['id(e_since).state.c_str()', 'id(e_reach).state.c_str()'] }
+
+text_sensor:
+  # Jack
+  - platform: homeassistant
+    id: j_place
+    entity_id: sensor.fl_jack_place
+    on_value:
+      - lvgl.label.update: { id: mj_place, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: dj_title, text: { format: "Jack - %s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_addr
+    entity_id: sensor.fl_jack_address
+    on_value:
+      - lvgl.label.update: { id: dj_addr, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_since
+    entity_id: sensor.fl_jack_since
+    on_value:
+      - lvgl.label.update: { id: mj_since, text: { format: "since %s", args: ['x.c_str()'] } }
+      - script.execute: dj_footer
+  - platform: homeassistant
+    id: j_dist
+    entity_id: sensor.fl_jack_distance
+    on_value:
+      - lvgl.label.update: { id: mj_dist, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: dj_dist, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_dir
+    entity_id: sensor.fl_jack_direction
+    on_value:
+      - lvgl.label.update: { id: mj_dir, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_batt
+    entity_id: sensor.fl_jack_battery
+    on_value:
+      - lvgl.label.update: { id: dj_batt, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_upd
+    entity_id: sensor.fl_jack_updated
+    on_value:
+      - lvgl.label.update: { id: dj_upd, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_eta
+    entity_id: sensor.fl_jack_eta
+    on_value:
+      - lvgl.label.update: { id: mj_eta, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: dj_eta, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: j_reach
+    entity_id: sensor.fl_jack_reach
+    on_value:
+      - script.execute: dj_footer
+
+  # Emma
+  - platform: homeassistant
+    id: e_place
+    entity_id: sensor.fl_emma_place
+    on_value:
+      - lvgl.label.update: { id: me_place, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: de_title, text: { format: "Emma - %s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_addr
+    entity_id: sensor.fl_emma_address
+    on_value:
+      - lvgl.label.update: { id: de_addr, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_since
+    entity_id: sensor.fl_emma_since
+    on_value:
+      - lvgl.label.update: { id: me_since, text: { format: "since %s", args: ['x.c_str()'] } }
+      - script.execute: de_footer
+  - platform: homeassistant
+    id: e_dist
+    entity_id: sensor.fl_emma_distance
+    on_value:
+      - lvgl.label.update: { id: me_dist, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: de_dist, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_dir
+    entity_id: sensor.fl_emma_direction
+    on_value:
+      - lvgl.label.update: { id: me_dir, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_batt
+    entity_id: sensor.fl_emma_battery
+    on_value:
+      - lvgl.label.update: { id: de_batt, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_eta
+    entity_id: sensor.fl_emma_eta
+    on_value:
+      - lvgl.label.update: { id: me_eta, text: { format: "%s", args: ['x.c_str()'] } }
+      - lvgl.label.update: { id: de_eta, text: { format: "%s", args: ['x.c_str()'] } }
+  - platform: homeassistant
+    id: e_reach
+    entity_id: sensor.fl_emma_reach
+    on_value:
+      - script.execute: de_footer
+  - platform: homeassistant
+    id: e_upd
+    entity_id: sensor.fl_emma_updated
+    on_value:
+      - lvgl.label.update: { id: de_upd, text: { format: "%s", args: ['x.c_str()'] } }
+
+  # Chores: the whole list (names, points, order, state) comes from Home Assistant
+  - platform: homeassistant
+    id: j_board
+    entity_id: sensor.chores_jenny_status
+    attribute: board
+    on_value:
+      - lambda: |-
+          // "v2|" then per chore: state (T open, P pending, D done, C cooling down, X max reached), type (r/a),
+          // 2-digit slot, 2-digit points, reopen time, "^", name, "|"
+          std::string s(x.c_str(), x.size());
+          if (s.compare(0, 3, "v2|") != 0) return;
+          lv_obj_t *b[] = {(lv_obj_t *) id(jb_0), (lv_obj_t *) id(jb_1), (lv_obj_t *) id(jb_2), (lv_obj_t *) id(jb_3), (lv_obj_t *) id(jb_4), (lv_obj_t *) id(jb_5), (lv_obj_t *) id(jb_6), (lv_obj_t *) id(jb_7), (lv_obj_t *) id(jb_8), (lv_obj_t *) id(jb_9), (lv_obj_t *) id(jb_10), (lv_obj_t *) id(jb_11), (lv_obj_t *) id(jb_12), (lv_obj_t *) id(jb_13), (lv_obj_t *) id(jb_14), (lv_obj_t *) id(jb_15), (lv_obj_t *) id(jb_16), (lv_obj_t *) id(jb_17), (lv_obj_t *) id(jb_18), (lv_obj_t *) id(jb_19), (lv_obj_t *) id(jb_20), (lv_obj_t *) id(jb_21), (lv_obj_t *) id(jb_22), (lv_obj_t *) id(jb_23)};
+          lv_obj_t *head[] = {(lv_obj_t *) id(j_h1), (lv_obj_t *) id(j_h2)};
+          int n = 0, count[2] = {0, 0};
+          bool ask[24];
+          for (size_t p = 3; p < s.size() && n < 24;) {
+            size_t e = s.find('|', p);
+            if (e == std::string::npos) break;
+            if (e - p > 6) {
+              ask[n] = s[p + 1] == 'a';
+              count[ask[n] ? 1 : 0]++;
+              id(j_slots)[n] = (s[p + 2] - '0') * 10 + (s[p + 3] - '0');
+              int pts = (s[p + 4] - '0') * 10 + (s[p + 5] - '0');
+              size_t m = s.find('^', p);
+              if (m == std::string::npos || m > e) m = p + 5;
+              std::string tag = m > p + 6 ? s.substr(p + 6, m - p - 6) : "";
+              bool locked = s[p] == 'C' || s[p] == 'X';
+              lv_obj_t *name = lv_obj_get_child(b[n], 0), *info = lv_obj_get_child(b[n], 1);
+              lv_label_set_text(name, s.substr(m + 1, e - m - 1).c_str());
+              lv_label_set_text(info, tag.empty() ? ("+" + std::to_string(pts)).c_str() : tag.c_str());
+              lv_obj_set_style_text_font(info, tag.empty() ? &lv_font_montserrat_22 : &lv_font_montserrat_16, LV_PART_MAIN);
+              lv_obj_set_width(name, tag.empty() ? 250 : 284 - (int) tag.size() * 10);
+              lv_obj_set_style_text_opa(name, locked ? 110 : 255, LV_PART_MAIN);
+              lv_obj_set_style_text_opa(info, locked ? 170 : 255, LV_PART_MAIN);
+              lv_obj_remove_state(b[n], (lv_state_t) (LV_STATE_CHECKED | LV_STATE_USER_1 | LV_STATE_DISABLED));
+              if (locked) lv_obj_add_state(b[n], LV_STATE_DISABLED);
+              if (s[p] == 'D') lv_obj_add_state(b[n], LV_STATE_CHECKED);
+              if (s[p] == 'P') lv_obj_add_state(b[n], LV_STATE_USER_1);
+              n++;
+            }
+            p = e + 1;
+          }
+          // Button height adapts so the whole list fits; past 48 px it scrolls instead
+          int rows = (count[0] + 2) / 3 + (count[1] + 2) / 3;
+          int heads = (count[0] > 0 ? 1 : 0) + (count[1] > 0 ? 1 : 0);
+          int h = rows > 0 ? (522 - heads * 30) / rows - 8 : 60;
+          if (h > 60) h = 60;
+          if (h < 48) h = 48;
+          int y = 0;
+          for (int g = 0; g < 2; g++) {
+            if (count[g] == 0) {
+              lv_obj_set_hidden(head[g], true);
+              continue;
+            }
+            lv_obj_set_hidden(head[g], false);
+            lv_obj_set_pos(head[g], 20, y);
+            y += 24;
+            int c = 0;
+            for (int q = 0; q < n; q++) {
+              if (ask[q] != (g == 1)) continue;
+              lv_obj_set_pos(b[q], 16 + (c % 3) * 334, y + (c / 3) * (h + 8));
+              lv_obj_set_size(b[q], 324, h);
+              lv_obj_set_hidden(b[q], false);
+              c++;
+            }
+            y += ((c + 2) / 3) * (h + 8) + 6;
+          }
+          for (int q = n; q < 24; q++) lv_obj_set_hidden(b[q], true);
+  - platform: homeassistant
+    id: l_board
+    entity_id: sensor.chores_lucy_status
+    attribute: board
+    on_value:
+      - lambda: |-
+          // "v2|" then per chore: state (T open, P pending, D done, C cooling down, X max reached), type (r/a),
+          // 2-digit slot, 2-digit points, reopen time, "^", name, "|"
+          std::string s(x.c_str(), x.size());
+          if (s.compare(0, 3, "v2|") != 0) return;
+          lv_obj_t *b[] = {(lv_obj_t *) id(lb_0), (lv_obj_t *) id(lb_1), (lv_obj_t *) id(lb_2), (lv_obj_t *) id(lb_3), (lv_obj_t *) id(lb_4), (lv_obj_t *) id(lb_5), (lv_obj_t *) id(lb_6), (lv_obj_t *) id(lb_7), (lv_obj_t *) id(lb_8), (lv_obj_t *) id(lb_9), (lv_obj_t *) id(lb_10), (lv_obj_t *) id(lb_11), (lv_obj_t *) id(lb_12), (lv_obj_t *) id(lb_13), (lv_obj_t *) id(lb_14), (lv_obj_t *) id(lb_15), (lv_obj_t *) id(lb_16), (lv_obj_t *) id(lb_17), (lv_obj_t *) id(lb_18), (lv_obj_t *) id(lb_19), (lv_obj_t *) id(lb_20), (lv_obj_t *) id(lb_21), (lv_obj_t *) id(lb_22), (lv_obj_t *) id(lb_23)};
+          lv_obj_t *head[] = {(lv_obj_t *) id(l_h1), (lv_obj_t *) id(l_h2)};
+          int n = 0, count[2] = {0, 0};
+          bool ask[24];
+          for (size_t p = 3; p < s.size() && n < 24;) {
+            size_t e = s.find('|', p);
+            if (e == std::string::npos) break;
+            if (e - p > 6) {
+              ask[n] = s[p + 1] == 'a';
+              count[ask[n] ? 1 : 0]++;
+              id(l_slots)[n] = (s[p + 2] - '0') * 10 + (s[p + 3] - '0');
+              int pts = (s[p + 4] - '0') * 10 + (s[p + 5] - '0');
+              size_t m = s.find('^', p);
+              if (m == std::string::npos || m > e) m = p + 5;
+              std::string tag = m > p + 6 ? s.substr(p + 6, m - p - 6) : "";
+              bool locked = s[p] == 'C' || s[p] == 'X';
+              lv_obj_t *name = lv_obj_get_child(b[n], 0), *info = lv_obj_get_child(b[n], 1);
+              lv_label_set_text(name, s.substr(m + 1, e - m - 1).c_str());
+              lv_label_set_text(info, tag.empty() ? ("+" + std::to_string(pts)).c_str() : tag.c_str());
+              lv_obj_set_style_text_font(info, tag.empty() ? &lv_font_montserrat_22 : &lv_font_montserrat_16, LV_PART_MAIN);
+              lv_obj_set_width(name, tag.empty() ? 250 : 284 - (int) tag.size() * 10);
+              lv_obj_set_style_text_opa(name, locked ? 110 : 255, LV_PART_MAIN);
+              lv_obj_set_style_text_opa(info, locked ? 170 : 255, LV_PART_MAIN);
+              lv_obj_remove_state(b[n], (lv_state_t) (LV_STATE_CHECKED | LV_STATE_USER_1 | LV_STATE_DISABLED));
+              if (locked) lv_obj_add_state(b[n], LV_STATE_DISABLED);
+              if (s[p] == 'D') lv_obj_add_state(b[n], LV_STATE_CHECKED);
+              if (s[p] == 'P') lv_obj_add_state(b[n], LV_STATE_USER_1);
+              n++;
+            }
+            p = e + 1;
+          }
+          // Button height adapts so the whole list fits; past 48 px it scrolls instead
+          int rows = (count[0] + 2) / 3 + (count[1] + 2) / 3;
+          int heads = (count[0] > 0 ? 1 : 0) + (count[1] > 0 ? 1 : 0);
+          int h = rows > 0 ? (522 - heads * 30) / rows - 8 : 60;
+          if (h > 60) h = 60;
+          if (h < 48) h = 48;
+          int y = 0;
+          for (int g = 0; g < 2; g++) {
+            if (count[g] == 0) {
+              lv_obj_set_hidden(head[g], true);
+              continue;
+            }
+            lv_obj_set_hidden(head[g], false);
+            lv_obj_set_pos(head[g], 20, y);
+            y += 24;
+            int c = 0;
+            for (int q = 0; q < n; q++) {
+              if (ask[q] != (g == 1)) continue;
+              lv_obj_set_pos(b[q], 16 + (c % 3) * 334, y + (c / 3) * (h + 8));
+              lv_obj_set_size(b[q], 324, h);
+              lv_obj_set_hidden(b[q], false);
+              c++;
+            }
+            y += ((c + 2) / 3) * (h + 8) + 6;
+          }
+          for (int q = n; q < 24; q++) lv_obj_set_hidden(b[q], true);
+  - platform: homeassistant
+    id: j_pin
+    entity_id: input_text.chore_j_pin
+  - platform: homeassistant
+    id: l_pin
+    entity_id: input_text.chore_l_pin
+
+  # Look of the screen. Home Assistant sends every color and which decorations to show, so new
+  # looks need no reflash (the list is in ha_family_board.yaml, "Wall screen looks"). Format:
+  #   v2|page|adult cards|kid cards|chore buttons|soft text|Back links|4 light colors or -|hats 0/1
+  #   |shape|how many|3 shape colors|weather icon letters|flags (y = New Year countdown, a = weather alert)
+  - platform: homeassistant
+    id: board_look
+    entity_id: sensor.family_board_theme
+    attribute: look
+    on_value:
+      - lambda: |-
+          std::vector<std::string> f;
+          for (size_t p = 0; p <= x.size();) {
+            size_t e = x.find('|', p);
+            if (e == std::string::npos) e = x.size();
+            f.push_back(x.substr(p, e - p));
+            p = e + 1;
+          }
+          if (f.size() < 16 || f[0] != "v2") return;
+          auto hex = [](const std::string &s) { return (uint32_t) strtoul(s.c_str(), nullptr, 16); };
+          auto paint = [](lv_style_t *st, uint32_t c) {
+            lv_style_set_bg_color(st, lv_color_hex(c));
+            lv_style_set_bg_grad_color(st, lv_color_hex(c));
+          };
+          paint(id(card), hex(f[2]));
+          paint(id(tile), hex(f[2]));
+          paint(id(kid_card), hex(f[3]));
+          paint(id(chore_btn), hex(f[4]));
+          lv_style_set_text_color(id(muted), lv_color_hex(hex(f[5])));
+          lv_style_set_text_color(id(back_link), lv_color_hex(hex(f[6])));
+          id(bright_page) = f[6] == "FFFFFF";
+          lv_obj_set_style_text_color((lv_obj_t *) id(jp_name), lv_color_hex(id(bright_page) ? 0xFFFFFF : 0xFF7AB6), LV_PART_MAIN);
+          lv_obj_set_style_text_color((lv_obj_t *) id(lp_name), lv_color_hex(id(bright_page) ? 0xFFFFFF : 0xB18CFF), LV_PART_MAIN);
+          lv_obj_t *pages[] = {id(main_page)->obj, id(detail_j)->obj, id(detail_e)->obj, id(pin_page)->obj, id(chores_j)->obj, id(chores_l)->obj, id(today_page)->obj};
+          for (auto *pg : pages) lv_obj_set_style_bg_color(pg, lv_color_hex(hex(f[1])), LV_PART_MAIN);
+          bool lit = f[7].size() >= 27;     // RRGGBB,RRGGBB,RRGGBB,RRGGBB
+          lv_obj_set_hidden((lv_obj_t *) id(lights), !lit);
+          lv_obj_t *l[] = {(lv_obj_t *) id(xl_0), (lv_obj_t *) id(xl_1), (lv_obj_t *) id(xl_2), (lv_obj_t *) id(xl_3), (lv_obj_t *) id(xl_4), (lv_obj_t *) id(xl_5), (lv_obj_t *) id(xl_6), (lv_obj_t *) id(xl_7), (lv_obj_t *) id(xl_8), (lv_obj_t *) id(xl_9), (lv_obj_t *) id(xl_10), (lv_obj_t *) id(xl_11), (lv_obj_t *) id(xl_12), (lv_obj_t *) id(xl_13), (lv_obj_t *) id(xl_14), (lv_obj_t *) id(xl_15), (lv_obj_t *) id(xl_16), (lv_obj_t *) id(xl_17), (lv_obj_t *) id(xl_18), (lv_obj_t *) id(xl_19), (lv_obj_t *) id(xl_20), (lv_obj_t *) id(xl_21), (lv_obj_t *) id(xl_22), (lv_obj_t *) id(xl_23), (lv_obj_t *) id(xl_24), (lv_obj_t *) id(xl_25)};
+          for (int i = 0; lit && i < 26; i++) lv_obj_set_style_bg_color(l[i], lv_color_hex(hex(f[7].substr(i % 4 * 7, 6))), LV_PART_MAIN);
+          lv_obj_t *hats[] = {(lv_obj_t *) id(hat_j), (lv_obj_t *) id(hat_e), (lv_obj_t *) id(hat_kj), (lv_obj_t *) id(hat_kl)};
+          for (auto *o : hats) lv_obj_set_hidden(o, f[8] != "1");
+          lv_obj_set_style_text_color((lv_obj_t *) id(headline), lv_color_hex(f[15].find('a') != std::string::npos ? 0xFFD166 : 0xE6EDF3), LV_PART_MAIN);
+          lv_obj_report_style_change(nullptr);
+  - platform: homeassistant
+    id: board_headline
+    entity_id: sensor.family_board_theme
+    attribute: headline
+    on_value:
+      - lambda: |-
+          if (x.empty() || x == "unknown" || x == "unavailable") return;
+          lv_label_set_text(id(headline), x.c_str());
+          lv_obj_set_style_text_font((lv_obj_t *) id(headline), x.size() > 31 ? &lv_font_montserrat_22 : &lv_font_montserrat_28, LV_PART_MAIN);
+
+  # Today page. Items: d = day (icon, high, footer), a/b = event today/tomorrow (over 0/1, time, name),
+  # c = coming day (icon, day, temperatures, first event)
+  - platform: homeassistant
+    id: board_today
+    entity_id: sensor.family_board_today
+    attribute: page
+    on_value:
+      - lambda: |-
+          auto split = [](const std::string &s, char c) {
+            std::vector<std::string> v;
+            for (size_t p = 0; p <= s.size();) {
+              size_t e = s.find(c, p);
+              if (e == std::string::npos) e = s.size();
+              v.push_back(s.substr(p, e - p));
+              p = e + 1;
+            }
+            return v;
+          };
+          auto items = split(x, '|');
+          if (items[0] != "v1") return;
+          static char icon[5];
+          lv_obj_t *wi[] = {(lv_obj_t *) id(wi_0), (lv_obj_t *) id(wi_1), (lv_obj_t *) id(wi_2), (lv_obj_t *) id(wi_3), (lv_obj_t *) id(wi_4)};
+          static bool ready = false;
+          if (!ready) {
+            ready = true;
+            for (int i = 0; i < 5; i++) {
+              lv_obj_add_event_cb(wi[i], [](lv_event_t *e) {
+                char k = *(char *) lv_event_get_user_data(e);
+                if (!k) return;
+                lv_obj_t *o = (lv_obj_t *) lv_event_get_target(e);
+                lv_layer_t *ly = lv_event_get_layer(e);
+                lv_area_t at;
+                lv_obj_get_coords(o, &at);
+                auto box = [&](int x, int y, int w, int h, int r, uint32_t col) {
+                  lv_draw_rect_dsc_t d;
+                  lv_draw_rect_dsc_init(&d);
+                  d.bg_color = lv_color_hex(col);
+                  d.radius = r;
+                  lv_area_t a = {at.x1 + x, at.y1 + y, at.x1 + x + w - 1, at.y1 + y + h - 1};
+                  lv_draw_rect(ly, &d, &a);
+                };
+                const uint32_t gold = 0xFFD23F, gray = 0xDCE5EC;
+                if (k == 's' || k == 'p') {
+                  int cx = k == 's' ? 21 : 29, cy = k == 's' ? 20 : 14;
+                  static const int8_t ray[8][2] = {{17, 0}, {12, 12}, {0, 17}, {-12, 12}, {-17, 0}, {-12, -12}, {0, -17}, {12, -12}};
+                  if (k == 's') for (auto &q : ray) box(cx + q[0] - 2, cy + q[1] - 2, 4, 4, 2, gold);
+                  box(cx - 11, cy - 11, 22, 22, 11, gold);
+                }
+                if (k == 'w') {
+                  box(4, 8, 28, 4, 2, gray);
+                  box(8, 18, 34, 4, 2, gray);
+                  box(4, 28, 22, 4, 2, gray);
+                } else if (k != 's') {
+                  int dy = k == 'p' ? 8 : 2;
+                  box(8, dy + 3, 16, 16, 8, gray);
+                  box(16, dy, 18, 18, 9, gray);
+                  box(1, dy + 11, 40, 13, 6, gray);
+                }
+                if (k == 'r') for (int i = 0; i < 3; i++) box(9 + i * 11, 29, 3, 8, 1, 0x7CC4F5);
+                if (k == 'n') for (int i = 0; i < 3; i++) box(8 + i * 11, 30, 5, 5, 3, 0xFFFFFF);
+                if (k == 'b') for (int i = 0; i < 16; i++) box((i < 8 ? 22 : 24) - i / 2, 22 + i, i == 7 || i == 8 ? 9 : 5, 1, 0, gold);
+              }, LV_EVENT_DRAW_MAIN, &icon[i]);
+            }
+          }
+          lv_obj_t *bar[2][4] = {{(lv_obj_t *) id(ta_bar0), (lv_obj_t *) id(ta_bar1), (lv_obj_t *) id(ta_bar2), (lv_obj_t *) id(ta_bar3)}, {(lv_obj_t *) id(tb_bar0), (lv_obj_t *) id(tb_bar1), (lv_obj_t *) id(tb_bar2), (lv_obj_t *) id(tb_bar3)}};
+          lv_obj_t *nam[2][4] = {{(lv_obj_t *) id(ta_n0), (lv_obj_t *) id(ta_n1), (lv_obj_t *) id(ta_n2), (lv_obj_t *) id(ta_n3)}, {(lv_obj_t *) id(tb_n0), (lv_obj_t *) id(tb_n1), (lv_obj_t *) id(tb_n2), (lv_obj_t *) id(tb_n3)}};
+          lv_obj_t *tim[2][4] = {{(lv_obj_t *) id(ta_w0), (lv_obj_t *) id(ta_w1), (lv_obj_t *) id(ta_w2), (lv_obj_t *) id(ta_w3)}, {(lv_obj_t *) id(tb_w0), (lv_obj_t *) id(tb_w1), (lv_obj_t *) id(tb_w2), (lv_obj_t *) id(tb_w3)}};
+          lv_obj_t *hi[] = {(lv_obj_t *) id(ta_hi), (lv_obj_t *) id(tb_hi)}, *foot[] = {(lv_obj_t *) id(ta_foot), (lv_obj_t *) id(tb_foot)};
+          lv_obj_t *cd[] = {(lv_obj_t *) id(tc_d0), (lv_obj_t *) id(tc_d1), (lv_obj_t *) id(tc_d2)}, *ct[] = {(lv_obj_t *) id(tc_t0), (lv_obj_t *) id(tc_t1), (lv_obj_t *) id(tc_t2)}, *cn[] = {(lv_obj_t *) id(tc_n0), (lv_obj_t *) id(tc_n1), (lv_obj_t *) id(tc_n2)};
+          int rows[2] = {0, 0}, days = 0, next = 0;
+          for (auto &it : items) {
+            auto f = split(it, '^');
+            if (f[0] == "d" && f.size() >= 4 && days < 2) {
+              icon[days] = f[1].empty() ? 0 : f[1][0];
+              lv_label_set_text(hi[days], f[2].c_str());
+              lv_label_set_text(foot[days], f[3].c_str());
+              days++;
+            } else if ((f[0] == "a" || f[0] == "b") && f.size() >= 4) {
+              int k = f[0] == "b", r = rows[k];
+              if (r > 3) continue;
+              rows[k]++;
+              int opa = f[1] == "1" ? 120 : 255;
+              lv_obj_set_hidden(bar[k][r], false);
+              lv_label_set_text(tim[k][r], f[2].c_str());
+              lv_label_set_text(nam[k][r], f[3].c_str());
+              lv_obj_set_style_bg_opa(bar[k][r], opa, LV_PART_MAIN);
+              lv_obj_set_style_text_opa(nam[k][r], opa, LV_PART_MAIN);
+              lv_obj_set_style_text_opa(tim[k][r], opa, LV_PART_MAIN);
+            } else if (f[0] == "c" && f.size() >= 5 && next < 3) {
+              icon[2 + next] = f[1].empty() ? 0 : f[1][0];
+              lv_label_set_text(cd[next], f[2].c_str());
+              lv_label_set_text(ct[next], f[3].c_str());
+              lv_label_set_text(cn[next], f[4].empty() ? "Nothing planned" : f[4].c_str());
+              lv_obj_set_style_text_opa(cn[next], f[4].empty() ? 120 : 255, LV_PART_MAIN);
+              next++;
+            }
+          }
+          for (int k = 0; k < 2; k++) {
+            for (int r = rows[k]; r < 4; r++) {
+              lv_obj_set_hidden(bar[k][r], true);
+              lv_label_set_text(nam[k][r], "");
+              lv_label_set_text(tim[k][r], "");
+            }
+            if (rows[k] == 0) {
+              lv_label_set_text(nam[k][0], "Nothing on the calendar");
+              lv_obj_set_style_text_opa(nam[k][0], 255, LV_PART_MAIN);
+            }
+          }
+          for (auto *o : wi) lv_obj_invalidate(o);
+  # Home screen calendar: v1|footer, then |over 0/1^time^name for up to 6 events
+  - platform: homeassistant
+    id: board_home
+    entity_id: sensor.family_board_today
+    attribute: home
+    on_value:
+      - lambda: |-
+          std::vector<std::string> f;
+          for (size_t p = 0; p <= x.size();) {
+            size_t e = x.find('|', p);
+            if (e == std::string::npos) e = x.size();
+            f.push_back(x.substr(p, e - p));
+            p = e + 1;
+          }
+          if (f.size() < 2 || f[0] != "v1") return;
+          lv_obj_t *bar[] = {(lv_obj_t *) id(hc_bar0), (lv_obj_t *) id(hc_bar1), (lv_obj_t *) id(hc_bar2), (lv_obj_t *) id(hc_bar3), (lv_obj_t *) id(hc_bar4), (lv_obj_t *) id(hc_bar5)};
+          lv_obj_t *nam[] = {(lv_obj_t *) id(hc_n0), (lv_obj_t *) id(hc_n1), (lv_obj_t *) id(hc_n2), (lv_obj_t *) id(hc_n3), (lv_obj_t *) id(hc_n4), (lv_obj_t *) id(hc_n5)};
+          lv_obj_t *tim[] = {(lv_obj_t *) id(hc_w0), (lv_obj_t *) id(hc_w1), (lv_obj_t *) id(hc_w2), (lv_obj_t *) id(hc_w3), (lv_obj_t *) id(hc_w4), (lv_obj_t *) id(hc_w5)};
+          lv_label_set_text(id(hc_foot), f[1].c_str());
+          int n = 0;
+          for (size_t i = 2; i < f.size() && n < 6; i++) {
+            size_t a = f[i].find('^'), b = f[i].find('^', a + 1);
+            if (a == std::string::npos || b == std::string::npos) continue;
+            int opa = f[i][0] == '1' ? 120 : 255;
+            lv_obj_set_hidden(bar[n], false);
+            lv_label_set_text(tim[n], f[i].substr(a + 1, b - a - 1).c_str());
+            lv_label_set_text(nam[n], f[i].substr(b + 1).c_str());
+            lv_obj_set_style_bg_opa(bar[n], opa, LV_PART_MAIN);
+            lv_obj_set_style_text_opa(nam[n], opa, LV_PART_MAIN);
+            lv_obj_set_style_text_opa(tim[n], opa, LV_PART_MAIN);
+            n++;
+          }
+          for (int r = n; r < 6; r++) {
+            lv_obj_set_hidden(bar[r], true);
+            lv_label_set_text(nam[r], "");
+            lv_label_set_text(tim[r], "");
+          }
+          if (n == 0) {
+            lv_label_set_text(nam[0], "Nothing on the calendar");
+            lv_obj_set_style_text_opa(nam[0], 255, LV_PART_MAIN);
+          }
+  # Routine progress on her Home card: v1|done|total|line under the bar
+  - platform: homeassistant
+    id: j_progress
+    entity_id: sensor.chores_jenny_status
+    attribute: progress
+    on_value:
+      - lambda: |-
+          std::vector<std::string> f;
+          for (size_t p = 0; p <= x.size();) {
+            size_t e = x.find('|', p);
+            if (e == std::string::npos) e = x.size();
+            f.push_back(x.substr(p, e - p));
+            p = e + 1;
+          }
+          if (f.size() < 4 || f[0] != "v1") return;
+          int done = atoi(f[1].c_str()), total = atoi(f[2].c_str());
+          lv_label_set_text(id(jh_prog), total > 0 ? (f[1] + " of " + f[2] + " routines").c_str() : "");
+          lv_label_set_text(id(jh_next), f[3].c_str());
+          lv_obj_set_hidden((lv_obj_t *) id(jh_fill), done < 1 || total < 1);
+          if (done > 0 && total > 0) lv_obj_set_width((lv_obj_t *) id(jh_fill), std::max(12, 256 * std::min(done, total) / total));
+  # Routine progress on her Home card: v1|done|total|line under the bar
+  - platform: homeassistant
+    id: l_progress
+    entity_id: sensor.chores_lucy_status
+    attribute: progress
+    on_value:
+      - lambda: |-
+          std::vector<std::string> f;
+          for (size_t p = 0; p <= x.size();) {
+            size_t e = x.find('|', p);
+            if (e == std::string::npos) e = x.size();
+            f.push_back(x.substr(p, e - p));
+            p = e + 1;
+          }
+          if (f.size() < 4 || f[0] != "v1") return;
+          int done = atoi(f[1].c_str()), total = atoi(f[2].c_str());
+          lv_label_set_text(id(lh_prog), total > 0 ? (f[1] + " of " + f[2] + " routines").c_str() : "");
+          lv_label_set_text(id(lh_next), f[3].c_str());
+          lv_obj_set_hidden((lv_obj_t *) id(lh_fill), done < 1 || total < 1);
+          if (done > 0 && total > 0) lv_obj_set_width((lv_obj_t *) id(lh_fill), std::max(12, 256 * std::min(done, total) / total));
+  - platform: homeassistant
+    id: board_house
+    entity_id: sensor.family_board_house
+    attribute: line
+    on_value:
+      - lambda: |-
+          auto split = [](const std::string &s, char c) {
+            std::vector<std::string> v;
+            for (size_t p = 0; p <= s.size();) {
+              size_t e = s.find(c, p);
+              if (e == std::string::npos) e = s.size();
+              v.push_back(s.substr(p, e - p));
+              p = e + 1;
+            }
+            return v;
+          };
+          auto f = split(x, '|');
+          if (f.size() < 5 || f[0] != "v1") return;
+          lv_obj_set_style_bg_color((lv_obj_t *) id(th_dot), lv_color_hex(f[1] == "r" ? 0xFF5A4F : f[1] == "a" ? 0xF5A524 : 0x3FB950), LV_PART_MAIN);
+          lv_label_set_text(id(th_title), f[2].c_str());
+          lv_label_set_text(id(th_line), f[3].c_str());
+          lv_label_set_text(id(th_note), f[4].c_str());
+  # House alert banners: v1 then |color^id^title^details for each
+  - platform: homeassistant
+    id: board_alerts
+    entity_id: sensor.family_board_house
+    attribute: alerts
+    on_value:
+      - lambda: |-
+          if (x.rfind("v1", 0) == 0) id(alert_show).execute();
+
+sensor:
+  - platform: homeassistant
+    id: j_points
+    entity_id: counter.chore_j_points
+    on_value:
+      - lvgl.label.update: { id: jh_pts, text: { format: "%.0f pts", args: ['x'] } }
+      - lvgl.label.update: { id: jp_pts, text: { format: "%.0f pts", args: ['x'] } }
+  - platform: homeassistant
+    id: j_streak
+    entity_id: counter.chore_j_streak
+    on_value:
+      - lvgl.label.update: { id: jh_streak, text: { format: "Streak: %.0f days", args: ['x'] } }
+      - lvgl.label.update: { id: jp_streak, text: { format: "Streak: %.0f days", args: ['x'] } }
+  - platform: homeassistant
+    id: l_points
+    entity_id: counter.chore_l_points
+    on_value:
+      - lvgl.label.update: { id: lh_pts, text: { format: "%.0f pts", args: ['x'] } }
+      - lvgl.label.update: { id: lp_pts, text: { format: "%.0f pts", args: ['x'] } }
+  - platform: homeassistant
+    id: l_streak
+    entity_id: counter.chore_l_streak
+    on_value:
+      - lvgl.label.update: { id: lh_streak, text: { format: "Streak: %.0f days", args: ['x'] } }
+      - lvgl.label.update: { id: lp_streak, text: { format: "Streak: %.0f days", args: ['x'] } }
+
+# ---------------- UI ----------------
+lvgl:
+  displays: [panel]
+  touchscreens: [tsc]
+  on_idle:
+    timeout: 60s
+    then:
+      - lvgl.page.show: main_page
+  theme:
+    label:
+      text_color: 0xE6EDF3
+      text_font: montserrat_20
+    button:
+      bg_color: 0x1C232B
+      bg_grad_color: 0x1C232B
+      checked:              # chore done
+        bg_color: 0x1F7A3A
+        bg_grad_color: 0x1F7A3A
+      user_1:               # chore waiting for a parent
+        bg_color: 0x8A5A00
+        bg_grad_color: 0x8A5A00
+      disabled:             # locked: cooling down, or max reached
+        bg_opa: 45%
+      radius: 14
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+    obj:
+      border_width: 0
+      pad_all: 0
+  style_definitions:
+    - id: muted
+      text_color: 0x9AA7B4
+    - id: card               # adult cards, PIN keys
+      bg_color: 0x1C232B
+      bg_grad_color: 0x1C232B
+    - id: kid_card
+      bg_color: 0x1C232B
+      bg_grad_color: 0x1C232B
+    - id: chore_btn
+      bg_color: 0x1C232B
+      bg_grad_color: 0x1C232B
+    - id: back_link               # Back buttons
+      text_color: 0x4FA3FF
+    - id: tile
+      bg_color: 0x1C232B
+      bg_opa: COVER
+      radius: 14
+
+  top_layer:
+    widgets:
+      - obj:
+          id: lights
+          hidden: true
+          x: 0
+          y: 0
+          width: 1024
+          height: 16
+          bg_opa: TRANSP
+          radius: 0
+          clickable: false
+          scrollable: false
+          widgets:
+            - obj:
+                x: 0
+                y: 2
+                width: 1024
+                height: 2
+                radius: 0
+                bg_color: 0x2F6B4C
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_0
+                x: 14
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_1
+                x: 53
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_2
+                x: 92
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_3
+                x: 131
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_4
+                x: 170
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_5
+                x: 209
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_6
+                x: 248
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_7
+                x: 287
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_8
+                x: 326
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_9
+                x: 365
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_10
+                x: 404
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_11
+                x: 443
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_12
+                x: 482
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_13
+                x: 521
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_14
+                x: 560
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_15
+                x: 599
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_16
+                x: 638
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_17
+                x: 677
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_18
+                x: 716
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_19
+                x: 755
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_20
+                x: 794
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_21
+                x: 833
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_22
+                x: 872
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x4DD37A
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_23
+                x: 911
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0x5DB4FF
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_24
+                x: 950
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFF4D4D
+                clickable: false
+                scrollable: false
+            - obj:
+                id: xl_25
+                x: 989
+                y: 4
+                width: 10
+                height: 12
+                radius: 5
+                bg_color: 0xFFC94D
+                clickable: false
+                scrollable: false
+
+      - obj:
+          id: ny_big
+          x: 0
+          y: 0
+          width: 1024
+          height: 600
+          radius: 0
+          clickable: false
+          scrollable: false
+          hidden: true
+          bg_color: 0x050817
+          bg_opa: 92%
+          widgets:
+            - label: { id: ny_text, align: CENTER, y: 170, text: "Happy New Year!", text_font: montserrat_48, text_color: 0xF5C542 }
+      - obj:
+          id: fx_layer
+          x: 0
+          y: 0
+          width: 1024
+          height: 600
+          radius: 0
+          clickable: false
+          scrollable: false
+          bg_opa: TRANSP
+      - obj:                    # house alert banner
+          id: alert_bar
+          hidden: true
+          x: 0
+          y: 0
+          width: 1024
+          height: 84
+          radius: 0
+          bg_color: 0xB3261E
+          scrollable: false
+          widgets:
+            - label: { id: alert_title, x: 24, y: 10, width: 800, height: 40, long_mode: DOT, text: "", text_font: montserrat_32, text_color: 0xFFFFFF }
+            - label: { id: alert_info, x: 72, y: 52, text: "", text_font: montserrat_20, text_color: 0xFFE3E0 }
+            - button:
+                align: RIGHT_MID
+                x: -20
+                y: 0
+                width: 150
+                height: 56
+                bg_color: 0xFFFFFF
+                bg_grad_color: 0xFFFFFF
+                on_click:
+                  - script.execute: alert_ok
+                widgets:
+                  - label: { align: CENTER, text: "Got it", text_font: montserrat_24, text_color: 0x1C232B }
+
+  pages:
+    # ===== Home =====
+    - id: main_page
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - label: { id: headline, x: 20, y: 18, text: "Who's where", text_font: montserrat_28 }
+        - label: { id: m_clock, align: TOP_RIGHT, x: -44, y: 19, text: "--:--", text_font: montserrat_24, styles: muted }
+        - label: { align: TOP_RIGHT, x: -20, y: 22, text: "\uF054", text_font: montserrat_20, styles: back_link }
+        - button:               # date and time: tap for the Today page
+            align: TOP_RIGHT
+            x: 0
+            y: 0
+            width: 410
+            height: 62
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: today_page
+
+        - button:               # calendar: tap for the Today page
+            x: 16
+            y: 64
+            width: 392
+            height: 520
+            styles: card
+            on_click:
+              - lvgl.page.show: today_page
+            widgets:
+              - label: { x: 20, y: 14, text: "Today", text_font: montserrat_28 }
+              - label: { align: TOP_RIGHT, x: -18, y: 20, text: "\uF054", text_font: montserrat_20, styles: back_link }
+              - obj:
+                  id: hc_bar0
+                  hidden: true
+                  x: 20
+                  y: 66
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n0, x: 40, y: 62, width: 336, height: 32, long_mode: DOT, text: "Waiting for Home Assistant", text_font: montserrat_24 }
+              - label: { id: hc_w0, x: 40, y: 93, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hc_bar1
+                  hidden: true
+                  x: 20
+                  y: 134
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n1, x: 40, y: 130, width: 336, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: hc_w1, x: 40, y: 161, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hc_bar2
+                  hidden: true
+                  x: 20
+                  y: 202
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n2, x: 40, y: 198, width: 336, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: hc_w2, x: 40, y: 229, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hc_bar3
+                  hidden: true
+                  x: 20
+                  y: 270
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n3, x: 40, y: 266, width: 336, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: hc_w3, x: 40, y: 297, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hc_bar4
+                  hidden: true
+                  x: 20
+                  y: 338
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n4, x: 40, y: 334, width: 336, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: hc_w4, x: 40, y: 365, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hc_bar5
+                  hidden: true
+                  x: 20
+                  y: 406
+                  width: 6
+                  height: 50
+                  radius: 3
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+              - label: { id: hc_n5, x: 40, y: 402, width: 336, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: hc_w5, x: 40, y: 433, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: hc_foot, x: 20, y: 480, width: 352, height: 28, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+
+        - button:
+            x: 420
+            y: 64
+            width: 288
+            height: 212
+            styles: card
+            on_click:
+              - lvgl.page.show: detail_j
+            widgets:
+              - obj:
+                  x: 16
+                  y: 20
+                  width: 60
+                  height: 60
+                  radius: 30
+                  bg_color: 0x4FA3FF
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: { align: CENTER, text: "J", text_font: montserrat_28, text_color: 0x0F1419 }
+              - label: { x: 90, y: 14, text: "Jack", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hat_j
+                  hidden: true
+                  x: 21
+                  y: 7
+                  width: 63
+                  height: 25
+                  radius: 0
+                  bg_opa: TRANSP
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        x: 7
+                        y: 2
+                        width: 37
+                        height: 19
+                        radius: 10
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 31
+                        y: 2
+                        width: 19
+                        height: 8
+                        radius: 3
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 44
+                        y: 1
+                        width: 11
+                        height: 11
+                        radius: 5
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 0
+                        y: 13
+                        width: 51
+                        height: 10
+                        radius: 5
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+              - label: { id: mj_place, x: 90, y: 36, width: 188, height: 35, long_mode: DOT, text: "--", text_font: montserrat_28 }
+              - label: { id: mj_since, x: 90, y: 72, text: "", text_font: montserrat_18, styles: muted }
+              - label: { x: 16, y: 112, text: "Distance", text_font: montserrat_16, styles: muted }
+              - label: { x: 146, y: 112, text: "ETA home", text_font: montserrat_16, styles: muted }
+              - label: { id: mj_dist, x: 16, y: 134, width: 124, height: 30, long_mode: DOT, text: "--", text_font: montserrat_24 }
+              - label: { id: mj_eta, x: 146, y: 134, width: 134, height: 30, long_mode: DOT, text: "--", text_font: montserrat_24 }
+              - label: { id: mj_dir, x: 16, y: 174, width: 256, height: 24, long_mode: DOT, text: "", text_font: montserrat_18 }
+
+        - button:
+            x: 720
+            y: 64
+            width: 288
+            height: 212
+            styles: card
+            on_click:
+              - lvgl.page.show: detail_e
+            widgets:
+              - obj:
+                  x: 16
+                  y: 20
+                  width: 60
+                  height: 60
+                  radius: 30
+                  bg_color: 0xF5A524
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: { align: CENTER, text: "E", text_font: montserrat_28, text_color: 0x0F1419 }
+              - label: { x: 90, y: 14, text: "Emma", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hat_e
+                  hidden: true
+                  x: 21
+                  y: 7
+                  width: 63
+                  height: 25
+                  radius: 0
+                  bg_opa: TRANSP
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        x: 7
+                        y: 2
+                        width: 37
+                        height: 19
+                        radius: 10
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 31
+                        y: 2
+                        width: 19
+                        height: 8
+                        radius: 3
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 44
+                        y: 1
+                        width: 11
+                        height: 11
+                        radius: 5
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 0
+                        y: 13
+                        width: 51
+                        height: 10
+                        radius: 5
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+              - label: { id: me_place, x: 90, y: 36, width: 188, height: 35, long_mode: DOT, text: "--", text_font: montserrat_28 }
+              - label: { id: me_since, x: 90, y: 72, text: "", text_font: montserrat_18, styles: muted }
+              - label: { x: 16, y: 112, text: "Distance", text_font: montserrat_16, styles: muted }
+              - label: { x: 146, y: 112, text: "ETA home", text_font: montserrat_16, styles: muted }
+              - label: { id: me_dist, x: 16, y: 134, width: 124, height: 30, long_mode: DOT, text: "--", text_font: montserrat_24 }
+              - label: { id: me_eta, x: 146, y: 134, width: 134, height: 30, long_mode: DOT, text: "--", text_font: montserrat_24 }
+              - label: { id: me_dir, x: 16, y: 174, width: 256, height: 24, long_mode: DOT, text: "", text_font: montserrat_18 }
+
+        - button:
+            x: 420
+            y: 288
+            width: 288
+            height: 296
+            styles: kid_card
+            on_click:
+              - script.execute: { id: open_kid, kid: 0 }
+            widgets:
+              - obj:
+                  x: 16
+                  y: 20
+                  width: 72
+                  height: 72
+                  radius: 36
+                  bg_color: 0xFF7AB6
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: { align: CENTER, text: "J", text_font: montserrat_36, text_color: 0x0F1419 }
+              - label: { x: 104, y: 24, text: "Jenny", text_font: montserrat_28 }
+              - label: { x: 104, y: 60, text: "Tap for chores", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hat_kj
+                  hidden: true
+                  x: 22
+                  y: 4
+                  width: 75
+                  height: 29
+                  radius: 0
+                  bg_opa: TRANSP
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        x: 8
+                        y: 2
+                        width: 44
+                        height: 23
+                        radius: 11
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 37
+                        y: 2
+                        width: 23
+                        height: 9
+                        radius: 4
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 52
+                        y: 1
+                        width: 13
+                        height: 13
+                        radius: 7
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 0
+                        y: 16
+                        width: 61
+                        height: 11
+                        radius: 6
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+              - label: { id: jh_pts, x: 16, y: 104, text: "-- pts", text_font: montserrat_48 }
+              - label: { id: jh_streak, x: 16, y: 162, text: "", text_font: montserrat_20, styles: muted }
+              - label: { id: jh_prog, x: 16, y: 200, text: "", text_font: montserrat_20 }
+              - obj:
+                  x: 16
+                  y: 230
+                  width: 256
+                  height: 12
+                  radius: 6
+                  bg_color: 0x000000
+                  bg_opa: 35%
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: jh_fill
+                        hidden: true
+                        x: 0
+                        y: 0
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0x3FB950
+                        clickable: false
+                        scrollable: false
+              - label: { id: jh_next, x: 16, y: 254, width: 256, height: 26, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+
+        - button:
+            x: 720
+            y: 288
+            width: 288
+            height: 296
+            styles: kid_card
+            on_click:
+              - script.execute: { id: open_kid, kid: 1 }
+            widgets:
+              - obj:
+                  x: 16
+                  y: 20
+                  width: 72
+                  height: 72
+                  radius: 36
+                  bg_color: 0xB18CFF
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: { align: CENTER, text: "L", text_font: montserrat_36, text_color: 0x0F1419 }
+              - label: { x: 104, y: 24, text: "Lucy", text_font: montserrat_28 }
+              - label: { x: 104, y: 60, text: "Tap for chores", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: hat_kl
+                  hidden: true
+                  x: 22
+                  y: 4
+                  width: 75
+                  height: 29
+                  radius: 0
+                  bg_opa: TRANSP
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        x: 8
+                        y: 2
+                        width: 44
+                        height: 23
+                        radius: 11
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 37
+                        y: 2
+                        width: 23
+                        height: 9
+                        radius: 4
+                        bg_color: 0xD42A36
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 52
+                        y: 1
+                        width: 13
+                        height: 13
+                        radius: 7
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+                    - obj:
+                        x: 0
+                        y: 16
+                        width: 61
+                        height: 11
+                        radius: 6
+                        bg_color: 0xFFFFFF
+                        clickable: false
+                        scrollable: false
+              - label: { id: lh_pts, x: 16, y: 104, text: "-- pts", text_font: montserrat_48 }
+              - label: { id: lh_streak, x: 16, y: 162, text: "", text_font: montserrat_20, styles: muted }
+              - label: { id: lh_prog, x: 16, y: 200, text: "", text_font: montserrat_20 }
+              - obj:
+                  x: 16
+                  y: 230
+                  width: 256
+                  height: 12
+                  radius: 6
+                  bg_color: 0x000000
+                  bg_opa: 35%
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - obj:
+                        id: lh_fill
+                        hidden: true
+                        x: 0
+                        y: 0
+                        width: 12
+                        height: 12
+                        radius: 6
+                        bg_color: 0x3FB950
+                        clickable: false
+                        scrollable: false
+              - label: { id: lh_next, x: 16, y: 254, width: 256, height: 26, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+
+    # ===== Jack detail =====
+    - id: detail_j
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { id: dj_clock, align: TOP_RIGHT, x: -20, y: 19, text: "--:--", text_font: montserrat_24, styles: muted }
+        - obj:
+            x: 24
+            y: 76
+            width: 88
+            height: 88
+            radius: 44
+            bg_color: 0x4FA3FF
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { align: CENTER, text: "J", text_font: montserrat_40, text_color: 0x0F1419 }
+        - label: { id: dj_title, x: 136, y: 78, width: 860, height: 45, long_mode: DOT, text: "Jack", text_font: montserrat_36 }
+        - label: { id: dj_addr, x: 136, y: 130, width: 860, height: 30, long_mode: DOT, text: "", text_font: montserrat_24, styles: muted }
+        - obj:
+            x: 16
+            y: 184
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Distance", text_font: montserrat_20, styles: muted }
+              - label: { id: dj_dist, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 518
+            y: 184
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "ETA home", text_font: montserrat_20, styles: muted }
+              - label: { id: dj_eta, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 16
+            y: 362
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Location update", text_font: montserrat_20, styles: muted }
+              - label: { id: dj_upd, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 518
+            y: 362
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Battery", text_font: montserrat_20, styles: muted }
+              - label: { id: dj_batt, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - label: { id: dj_foot, x: 24, y: 552, width: 976, height: 25, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+
+    # ===== Emma detail =====
+    - id: detail_e
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { id: de_clock, align: TOP_RIGHT, x: -20, y: 19, text: "--:--", text_font: montserrat_24, styles: muted }
+        - obj:
+            x: 24
+            y: 76
+            width: 88
+            height: 88
+            radius: 44
+            bg_color: 0xF5A524
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { align: CENTER, text: "E", text_font: montserrat_40, text_color: 0x0F1419 }
+        - label: { id: de_title, x: 136, y: 78, width: 860, height: 45, long_mode: DOT, text: "Emma", text_font: montserrat_36 }
+        - label: { id: de_addr, x: 136, y: 130, width: 860, height: 30, long_mode: DOT, text: "", text_font: montserrat_24, styles: muted }
+        - obj:
+            x: 16
+            y: 184
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Distance", text_font: montserrat_20, styles: muted }
+              - label: { id: de_dist, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 518
+            y: 184
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "ETA home", text_font: montserrat_20, styles: muted }
+              - label: { id: de_eta, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 16
+            y: 362
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Location update", text_font: montserrat_20, styles: muted }
+              - label: { id: de_upd, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - obj:
+            x: 518
+            y: 362
+            width: 490
+            height: 166
+            styles: tile
+            scrollable: false
+            widgets:
+              - label: { x: 24, y: 24, text: "Battery", text_font: montserrat_20, styles: muted }
+              - label: { id: de_batt, x: 24, y: 66, width: 442, height: 50, long_mode: DOT, text: "--", text_font: montserrat_40 }
+        - label: { id: de_foot, x: 24, y: 552, width: 976, height: 25, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+
+    # ===== PIN pad (shared by both kids) =====
+    - id: pin_page
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { id: pin_title, align: TOP_MID, y: 14, text: "Jenny", text_font: montserrat_36 }
+        - label: { id: pin_msg, align: TOP_MID, y: 66, text: "Enter your PIN", text_font: montserrat_20, styles: muted }
+        - label: { id: pin_dots, align: TOP_MID, y: 98, text: "_  _  _  _", text_font: montserrat_48 }
+        - button:
+            x: 272
+            y: 170
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 1 }
+            widgets:
+              - label: { align: CENTER, text: "1", text_font: montserrat_36 }
+        - button:
+            x: 436
+            y: 170
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 2 }
+            widgets:
+              - label: { align: CENTER, text: "2", text_font: montserrat_36 }
+        - button:
+            x: 600
+            y: 170
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 3 }
+            widgets:
+              - label: { align: CENTER, text: "3", text_font: montserrat_36 }
+        - button:
+            x: 272
+            y: 274
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 4 }
+            widgets:
+              - label: { align: CENTER, text: "4", text_font: montserrat_36 }
+        - button:
+            x: 436
+            y: 274
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 5 }
+            widgets:
+              - label: { align: CENTER, text: "5", text_font: montserrat_36 }
+        - button:
+            x: 600
+            y: 274
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 6 }
+            widgets:
+              - label: { align: CENTER, text: "6", text_font: montserrat_36 }
+        - button:
+            x: 272
+            y: 378
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 7 }
+            widgets:
+              - label: { align: CENTER, text: "7", text_font: montserrat_36 }
+        - button:
+            x: 436
+            y: 378
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 8 }
+            widgets:
+              - label: { align: CENTER, text: "8", text_font: montserrat_36 }
+        - button:
+            x: 600
+            y: 378
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 9 }
+            widgets:
+              - label: { align: CENTER, text: "9", text_font: montserrat_36 }
+        - button:
+            x: 272
+            y: 482
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 10 }
+            widgets:
+              - label: { align: CENTER, text: "Clear", text_font: montserrat_28 }
+        - button:
+            x: 436
+            y: 482
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 0 }
+            widgets:
+              - label: { align: CENTER, text: "0", text_font: montserrat_36 }
+        - button:
+            x: 600
+            y: 482
+            width: 152
+            height: 92
+            styles: card
+            on_click:
+              - script.execute: { id: pin_key, key: 11 }
+            widgets:
+              - label: { align: CENTER, text: "\uF55A", text_font: montserrat_36 }
+
+    # ===== Chores: Jenny (filled in from Home Assistant) =====
+    - id: chores_j
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { id: jp_name, x: 164, y: 14, text: "Jenny", text_font: montserrat_32, text_color: 0xFF7AB6 }
+        - label: { id: jp_streak, align: TOP_RIGHT, x: -220, y: 23, text: "", text_font: montserrat_20, styles: muted }
+        - label: { id: jp_pts, align: TOP_RIGHT, x: -20, y: 14, text: "-- pts", text_font: montserrat_32 }
+        - obj:
+            x: 0
+            y: 72
+            width: 1024
+            height: 528
+            bg_opa: TRANSP
+            scroll_dir: VER
+            widgets:
+              - label: { hidden: true, id: j_h1, x: 20, y: 0, text: "Routines", text_font: montserrat_16, styles: muted }
+              - label: { hidden: true, id: j_h2, x: 20, y: 0, text: "Needs a parent's OK (turns amber until approved)", text_font: montserrat_16, styles: muted }
+              - button:
+                  id: jb_0
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[0];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_1
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[1];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_2
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[2];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_3
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[3];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_4
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[4];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_5
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[5];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_6
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[6];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_7
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[7];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_8
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[8];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_9
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[9];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_10
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[10];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_11
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[11];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_12
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[12];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_13
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[13];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_14
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[14];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_15
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[15];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_16
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[16];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_17
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[17];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_18
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[18];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_19
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[19];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_20
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[20];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_21
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[21];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_22
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[22];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: jb_23
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: j, slot: !lambda "return id(j_slots)[23];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+
+    # ===== Chores: Lucy (filled in from Home Assistant) =====
+    - id: chores_l
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { id: lp_name, x: 164, y: 14, text: "Lucy", text_font: montserrat_32, text_color: 0xB18CFF }
+        - label: { id: lp_streak, align: TOP_RIGHT, x: -220, y: 23, text: "", text_font: montserrat_20, styles: muted }
+        - label: { id: lp_pts, align: TOP_RIGHT, x: -20, y: 14, text: "-- pts", text_font: montserrat_32 }
+        - obj:
+            x: 0
+            y: 72
+            width: 1024
+            height: 528
+            bg_opa: TRANSP
+            scroll_dir: VER
+            widgets:
+              - label: { hidden: true, id: l_h1, x: 20, y: 0, text: "Routines", text_font: montserrat_16, styles: muted }
+              - label: { hidden: true, id: l_h2, x: 20, y: 0, text: "Needs a parent's OK (turns amber until approved)", text_font: montserrat_16, styles: muted }
+              - button:
+                  id: lb_0
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[0];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_1
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[1];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_2
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[2];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_3
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[3];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_4
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[4];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_5
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[5];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_6
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[6];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_7
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[7];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_8
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[8];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_9
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[9];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_10
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[10];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_11
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[11];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_12
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[12];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_13
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[13];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_14
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[14];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_15
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[15];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_16
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[16];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_17
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[17];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_18
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[18];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_19
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[19];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_20
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[20];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_21
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[21];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_22
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[22];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+              - button:
+                  id: lb_23
+                  hidden: true
+                  styles: chore_btn
+                  width: 324
+                  height: 60
+                  on_click:
+                    - script.execute: { id: tap_chore, kid: l, slot: !lambda "return id(l_slots)[23];" }
+                  widgets:
+                    - label: { align: LEFT_MID, x: 16, width: 250, height: 28, long_mode: DOT, text: "", text_font: montserrat_22 }
+                    - label: { align: RIGHT_MID, x: -16, text: "", text_font: montserrat_22 }
+    - id: today_page
+      bg_color: 0x0F1419
+      scrollable: false
+      widgets:
+        - button:
+            x: 8
+            y: 6
+            width: 140
+            height: 56
+            bg_opa: TRANSP
+            on_click:
+              - lvgl.page.show: main_page
+            widgets:
+              - label: { align: LEFT_MID, x: 12, text: "\uF053  Back", text_font: montserrat_24, styles: back_link }
+        - label: { x: 164, y: 14, text: "Today", text_font: montserrat_32 }
+        - label: { id: t_clock, align: TOP_RIGHT, x: -20, y: 19, text: "--:--", text_font: montserrat_24, styles: muted }
+        - obj:
+            x: 16
+            y: 64
+            width: 488
+            height: 316
+            styles: card
+            radius: 14
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { x: 20, y: 14, text: "Today", text_font: montserrat_28 }
+              - obj:
+                  id: wi_0
+                  x: 300
+                  y: 12
+                  width: 44
+                  height: 40
+                  radius: 14
+                  clickable: false
+                  scrollable: false
+                  bg_opa: TRANSP
+              - label: { id: ta_hi, align: TOP_RIGHT, x: -20, y: 18, text: "", text_font: montserrat_22, styles: muted }
+              - obj:
+                  id: ta_bar0
+                  hidden: true
+                  x: 20
+                  y: 64
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: ta_n0, x: 40, y: 60, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: ta_w0, x: 40, y: 88, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: ta_bar1
+                  hidden: true
+                  x: 20
+                  y: 118
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: ta_n1, x: 40, y: 114, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: ta_w1, x: 40, y: 142, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: ta_bar2
+                  hidden: true
+                  x: 20
+                  y: 172
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: ta_n2, x: 40, y: 168, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: ta_w2, x: 40, y: 196, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: ta_bar3
+                  hidden: true
+                  x: 20
+                  y: 226
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: ta_n3, x: 40, y: 222, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: ta_w3, x: 40, y: 250, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: ta_foot, x: 20, y: 284, width: 448, height: 28, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+        - obj:
+            x: 520
+            y: 64
+            width: 488
+            height: 316
+            styles: card
+            radius: 14
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { x: 20, y: 14, text: "Tomorrow", text_font: montserrat_28 }
+              - obj:
+                  id: wi_1
+                  x: 300
+                  y: 12
+                  width: 44
+                  height: 40
+                  radius: 14
+                  clickable: false
+                  scrollable: false
+                  bg_opa: TRANSP
+              - label: { id: tb_hi, align: TOP_RIGHT, x: -20, y: 18, text: "", text_font: montserrat_22, styles: muted }
+              - obj:
+                  id: tb_bar0
+                  hidden: true
+                  x: 20
+                  y: 64
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: tb_n0, x: 40, y: 60, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tb_w0, x: 40, y: 88, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: tb_bar1
+                  hidden: true
+                  x: 20
+                  y: 118
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: tb_n1, x: 40, y: 114, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tb_w1, x: 40, y: 142, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: tb_bar2
+                  hidden: true
+                  x: 20
+                  y: 172
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: tb_n2, x: 40, y: 168, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tb_w2, x: 40, y: 196, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: tb_bar3
+                  hidden: true
+                  x: 20
+                  y: 226
+                  width: 6
+                  height: 44
+                  radius: 3
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0xF5A524
+              - label: { id: tb_n3, x: 40, y: 222, width: 430, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tb_w3, x: 40, y: 250, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: tb_foot, x: 20, y: 284, width: 448, height: 28, long_mode: DOT, text: "", text_font: montserrat_20, styles: muted }
+        - obj:
+            x: 16
+            y: 392
+            width: 992
+            height: 92
+            styles: kid_card
+            radius: 14
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { id: tc_d0, x: 20, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: tc_t0, x: 96, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: wi_2
+                  x: 252
+                  y: 12
+                  width: 44
+                  height: 40
+                  radius: 14
+                  clickable: false
+                  scrollable: false
+                  bg_opa: TRANSP
+              - label: { id: tc_n0, x: 20, y: 48, width: 296, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tc_d1, x: 350, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: tc_t1, x: 426, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: wi_3
+                  x: 582
+                  y: 12
+                  width: 44
+                  height: 40
+                  radius: 14
+                  clickable: false
+                  scrollable: false
+                  bg_opa: TRANSP
+              - label: { id: tc_n1, x: 350, y: 48, width: 296, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+              - label: { id: tc_d2, x: 680, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - label: { id: tc_t2, x: 756, y: 14, text: "", text_font: montserrat_18, styles: muted }
+              - obj:
+                  id: wi_4
+                  x: 912
+                  y: 12
+                  width: 44
+                  height: 40
+                  radius: 14
+                  clickable: false
+                  scrollable: false
+                  bg_opa: TRANSP
+              - label: { id: tc_n2, x: 680, y: 48, width: 296, height: 32, long_mode: DOT, text: "", text_font: montserrat_24 }
+        - obj:
+            x: 16
+            y: 496
+            width: 992
+            height: 88
+            styles: card
+            radius: 14
+            clickable: false
+            scrollable: false
+            widgets:
+              - obj:
+                  id: th_dot
+                  x: 20
+                  y: 20
+                  width: 14
+                  height: 14
+                  radius: 7
+                  clickable: false
+                  scrollable: false
+                  bg_color: 0x9AA7B4
+              - label: { id: th_title, x: 46, y: 14, text: "House: waiting for Home Assistant", text_font: montserrat_22 }
+              - label: { id: th_note, align: TOP_RIGHT, x: -20, y: 16, text: "", text_font: montserrat_20, text_color: 0xFFD166 }
+              - label: { id: th_line, x: 20, y: 52, width: 952, height: 26, long_mode: DOT, text: "", text_font: montserrat_18, styles: muted }
