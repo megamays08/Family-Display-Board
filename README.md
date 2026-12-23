@@ -21,6 +21,41 @@ All names, entity IDs and data here are examples.
 
 Waveshare ESP32-S3-Touch-LCD-7B (7-inch, 1024x600, Type B)
 
+## Dependencies
+
+Nothing here is installed by the package. Set up what you need first, then match the entity IDs in [Change these to yours](#change-these-to-yours).
+
+**Required**
+
+| You need | Used for |
+|---|---|
+| [ESPHome](https://esphome.io/) 2026.7.0 or newer | The screen's firmware |
+| Home Assistant packages turned on in `configuration.yaml` | Loading `ha_family_board.yaml` (see [Install](#install)) |
+
+**Needed for each feature**
+
+| Feature | You need | Without it |
+|---|---|---|
+| Adult location cards | [Companion app](https://companion.home-assistant.io/) on each adult's phone, assigned to a person | Cards show `--` or `unknown` |
+| Distance and direction | [Proximity](https://www.home-assistant.io/integrations/proximity/) | Shows `--` |
+| Drive time home | [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/) | ETA shows `--` |
+| Chore approvals and leak alerts on phones | Companion app with notifications allowed | Approve from the dashboard instead; no phone alerts |
+| Calendar and Today page | A calendar integration, such as [Google Calendar](https://www.home-assistant.io/integrations/google/) | Home shows "Waiting for Home Assistant" |
+| Weather themes and forecast | A weather integration, such as [Met.no](https://www.home-assistant.io/integrations/met/) | Standard theme; no forecast |
+
+**Optional**
+
+| Extra | You need | Without it |
+|---|---|---|
+| Live backyard weather | A weather station with temperature, wind and rain sensors | The forecast is used |
+| Weather warnings | [Weather Alerts](https://github.com/custom-components/weatheralerts) (community integration, US only) | No warnings shown |
+| Water leak banner | Any leak sensor | The house line on the Today page always says there is something to check |
+| Crawlspace banner | A binary sensor of your own that turns on when condensation is likely | No banner |
+| Cellar and crawlspace readings | Temperature and humidity sensors | Listed as "offline" on the Today page |
+| Thermostat readings | Two `climate` entities | Left off the Today page |
+
+**Not needed:** chores, points, prizes, streaks and PINs work with only the package and the screen. The dashboard uses no custom cards.
+
 ## Files
 
 | File | Where it goes |
