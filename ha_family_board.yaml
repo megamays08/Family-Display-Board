@@ -367,13 +367,19 @@ template:
         state: >
           {% set s = states('input_select.family_board_theme') %}
           {% set m = now().month %}{% set d = now().day %}
+          {# Thanksgiving = fourth Thursday in November #}
+          {% set turkey = 22 + (3 - now().replace(month=11, day=1).weekday()) % 7 %}
           {% if s == 'Christmas' %}snow
           {% elif s == 'Christmas without snow' %}nosnow
           {% elif s == "New Year's" %}newyear
           {% elif s == "Valentine's Day" %}valentine
           {% elif s == 'Easter' %}easter
+          {% elif s == 'Halloween' %}halloween
+          {% elif s == 'Thanksgiving' %}thanksgiving
           {% elif s == 'Standard' %}standard
           {% elif s == 'Weather' %}weather
+          {% elif m == 10 and d >= 25 %}halloween
+          {% elif m == 11 and turkey - 6 <= d <= turkey %}thanksgiving
           {% elif m == 12 and d <= 25 %}snow
           {% elif m == 12 or (m == 1 and d == 1) %}newyear
           {% elif m == 2 and 7 <= d <= 14 %}valentine
@@ -411,6 +417,8 @@ template:
               'newyear': '070B1F|16214A|2A2458|1E2B5E|E8C872|7FB6FF|F5C542,E6E9F0,F5C542,AEB9D6|0|confetti|14|F5C542|E6E9F0|8FB3FF||y',
               'valentine': '2B0A18|5A1732|7A1F45|6A1B3C|F7BFD0|FF9EB5|FF6B8B,FFFFFF,FF9EB5,E0457B|0|hearts|10|FF6B8B|FF9EB5|FFD9E2||',
               'easter': '2F3A66|4A5692|6B4A8C|4F5C9A|E6E0FF|BCD8FF|FFC1DC,BFE8C6,FFF0A8,BCD8FF|0|eggs|9|FFC1DC|BFE8C6|FFF0A8||',
+              'halloween': '140A1F|2E1A3D|4A2508|3D1F0A|F2B36B|FF9A3D|FF7A1A,8A4FD3,FF7A1A,5FBF4A|0|leaves|10|FF7A1A|8A4FD3|5FBF4A||',
+              'thanksgiving': '2A1608|4A2A12|6B3410|5A2D10|F0CF9A|FFB866|E08A2E,F2C14E,B8442A,8A9A3A|0|leaves|12|D98A3D|C4572E|E0B84C||',
               'standard': '0F1419|1C232B|1C232B|1C232B|9AA7B4|4FA3FF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF||',
               'sunny': '1A73BC|0E4F87|0E4F87|0E4F87|FFE08A|FFFFFF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF|s|',
               'partly': '2A6BA3|17497A|17497A|17497A|F5DD9A|FFFFFF|-|0|none|0|FFFFFF|FFFFFF|FFFFFF|sc|',
@@ -445,7 +453,12 @@ template:
             {% set v = (now().replace(month=2, day=14).date() - today).days %}
             {% set v = v if v >= 0 else (now().replace(year=now().year + 1, month=2, day=14).date() - today).days %}
             {% set e = states('sensor.family_board_easter_countdown') | int(99) %}
+            {% set h = (now().replace(month=10, day=31).date() - today).days %}
+            {% set turkey = 22 + (3 - now().replace(month=11, day=1).weekday()) % 7 %}
+            {% set t4 = (now().replace(month=11, day=turkey).date() - today).days %}
             {% if warn not in ['', 'unknown', 'unavailable'] %}{{ warn }}
+            {% elif s == 'halloween' %}{{ 'Happy Halloween!' if h == 0 else 'Halloween is tomorrow!' if h == 1 else h ~ ' days until Halloween!' if h > 0 else 'Happy Halloween!' }}
+            {% elif s == 'thanksgiving' %}{{ 'Happy Thanksgiving!' if t4 <= 0 else 'Thanksgiving is tomorrow!' if t4 == 1 else t4 ~ ' days until Thanksgiving!' }}
             {% elif s in ['snow', 'nosnow'] and x >= 0 %}{{ 'Merry Christmas!' if x == 0 else 'Christmas is tomorrow!' if x == 1 else x ~ ' days until Christmas!' }}
             {% elif s in ['snow', 'nosnow'] %}Happy holidays!
             {% elif s == 'newyear' and now().month == 1 and now().day == 1 %}Happy New Year {{ now().year }}!
@@ -1072,10 +1085,11 @@ input_select:
   chore_c24_who: { name: "Who can do it", options: [Together, Solo], icon: mdi:account-multiple }
   chore_c24_by: { name: "Cooldown started by", options: [none, j, l, p] }
   # Look of the wall screen. Auto = Christmas Dec 1-25, New Year's Dec 26-Jan 1, Valentine's Feb 7-14,
-  # Easter the week before through Easter Sunday, and the weather outside the rest of the year.
+  # Easter the week before through Easter Sunday, Halloween Oct 25-31, Thanksgiving the week through
+  # Thanksgiving Day, and the weather outside the rest of the year.
   family_board_theme:
     name: Wall screen theme
-    options: [Auto, Weather, Christmas, Christmas without snow, "New Year's", "Valentine's Day", Easter, Standard]
+    options: [Auto, Weather, Christmas, Christmas without snow, "New Year's", "Valentine's Day", Easter, Halloween, Thanksgiving, Standard]
     icon: mdi:palette
 
 sensor:

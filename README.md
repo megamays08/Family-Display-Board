@@ -14,7 +14,7 @@ All names, entity IDs and data here are examples.
 - **Points and prizes:** kids save points for prizes you set.
 - **Streaks:** finishing half of the day's routines keeps a streak alive, and finishing all of them earns a bonus. Both amounts are adjustable.
 - **School break switch:** school-day routines stop counting toward streaks while it is on.
-- **[Themes](#themes):** Christmas, New Year's, Valentine's Day, Easter, or the weather outside.
+- **[Themes](#themes):** Christmas, New Year's, Valentine's Day, Easter, Halloween, Thanksgiving, or the weather outside.
 - **House alerts:** banners for a water leak or crawlspace condensation.
 
 ## Hardware
@@ -172,9 +172,9 @@ Allow location access **all the time** (Android) or **Always** (iPhone), or the 
 
 The screen changes its colors, decorations and headline for holidays, and matches the weather outside the rest of the year.
 
-![Six of the themes](images/themes.png)
+![Eight of the themes](images/themes.png)
 
-Sample data. Left to right, top to bottom: Christmas, New Year's, Valentine's Day, Easter, rain, and a clear night.
+Sample data. Left to right, top to bottom: Christmas, New Year's, Valentine's Day, Easter, Halloween, Thanksgiving, rain, and a clear night.
 
 ### Choosing a theme
 
@@ -184,7 +184,7 @@ Change **Wall screen theme** on the Edit chores page or under Helpers. It takes 
 |---|---|
 | **Auto** (default) | Follows the calendar below, and the weather in between |
 | Weather | Always matches the weather, even on holidays |
-| Christmas, Christmas without snow, New Year's, Valentine's Day, Easter | Stays on that theme |
+| Christmas, Christmas without snow, New Year's, Valentine's Day, Easter, Halloween, Thanksgiving | Stays on that theme |
 | Standard | Plain dark theme with no decorations |
 
 ### Holidays in Auto
@@ -195,6 +195,8 @@ Change **Wall screen theme** on the Edit chores page or under Helpers. It takes 
 | New Year's | December 26 - January 1 | String lights, confetti and a countdown |
 | Valentine's Day | February 7-14 | String lights, floating hearts and a countdown |
 | Easter | The week before, through Easter Sunday | String lights, falling eggs and a countdown |
+| Halloween | October 25-31 | String lights, blowing leaves and a countdown |
+| Thanksgiving | The week through Thanksgiving Day (US) | String lights, blowing leaves and a countdown |
 
 On New Year's Eve the screen stays bright past its usual 10 PM dimming. It counts down the last 10 seconds before midnight in giant numbers, then shows the new year.
 
@@ -223,17 +225,23 @@ Every look is one line in `ha_family_board.yaml`, under "Wall screen looks". Edi
 12. Weather icon letters; leave empty for holidays
 13. Flags; leave empty
 
-For example, to add Halloween for October 25-31:
+For example, to add a birthday theme for March 14:
 
 1. In the `looks` list, add:
    ```yaml
-   'halloween': '140A1F|2E1A3D|4A2508|3D1F0A|F2B36B|FF9A3D|FF7A1A,8A4FD3,FF7A1A,5FBF4A|0|leaves|10|FF7A1A|8A4FD3|5FBF4A||',
+   'birthday': '2B0A22|5A1746|8A2460|6E1C50|FFC4E0|FF9ED0|FF7AB6,FFD166,FFFFFF,7FD8FF|0|confetti|20|FF7AB6|FFD166|7FD8FF||',
    ```
-2. In `Family Board season`, add this line just above `{% elif m == 12 and d <= 25 %}snow`:
+2. In `Family Board season`, add this line just above `{% elif m == 12 and d <= 25 %}snow`. If the date falls inside another holiday, put it above that holiday instead, because the first match wins.
    ```yaml
-   {% elif m == 10 and d >= 25 %}halloween
+   {% elif m == 3 and d == 14 %}birthday
    ```
-3. Reload template entities. The headline says "Who's where" unless you also add one in the `headline` part of `Family Board theme`.
+3. In the `headline` part of `Family Board theme`, add this line just above `{% elif s == 'halloween' %}`:
+   ```yaml
+   {% elif s == 'birthday' %}Happy birthday!
+   ```
+4. Reload template entities.
+
+Keep real birthdays and names out of any copy you share publicly.
 
 ## Editing chores and prizes
 
