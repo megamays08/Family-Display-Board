@@ -27,6 +27,7 @@ Waveshare ESP32-S3-Touch-LCD-7B (7-inch, 1024x600, Type B)
 |---|---|
 | `ha_family_board.yaml` | Home Assistant, in `/config/package/` (some editors show this as `/homeassistant/package/`) |
 | `family-board.yaml` | ESPHome Device Builder, as a new device |
+| `dashboard_chores.yaml` | Home Assistant, as a new dashboard (optional) |
 | `secrets.yaml.example` | Copy the lines into your ESPHome `secrets.yaml` |
 
 ## Install
@@ -36,14 +37,14 @@ Waveshare ESP32-S3-Touch-LCD-7B (7-inch, 1024x600, Type B)
    homeassistant:
      packages: !include_dir_named package
    ```
-2. Change the names and entity IDs in both files (see below).
+2. Change the names and entity IDs (see below).
 3. Put `ha_family_board.yaml` in the `package` folder and restart Home Assistant.
 4. Fill in your ESPHome secrets, then flash `family-board.yaml` through the USB-C port marked **UART**. Later updates can be wireless. Needs ESPHome 2026.7.0 or newer.
 5. In **Settings > Devices & services > ESPHome > Family Board > Configure**, turn on **Allow the device to perform Home Assistant actions**. Chore taps do nothing without it.
 
 ## Change these to yours
 
-**Names:** find and replace `Jack`, `Emma`, `Jenny` and `Lucy` in both files, including the lowercase versions. The kids are also `j` and `l` inside the code; leave those alone. The letters in the round avatars are set separately in `family-board.yaml`.
+**Names:** find and replace `Jack`, `Emma`, `Jenny` and `Lucy` in all three `.yaml` files, including the lowercase versions. The kids are also `j` and `l` inside the code; leave those alone. The letters in the round avatars are set separately in `family-board.yaml`.
 
 **Entities:** these are in `ha_family_board.yaml`.
 
@@ -65,12 +66,24 @@ Waveshare ESP32-S3-Touch-LCD-7B (7-inch, 1024x600, Type B)
 
 ## Editing chores and prizes
 
-The starting list loads once, on the first restart. After that, edit chores, prizes, PINs and streak rules through the helpers in **Settings > Devices & services > Helpers**. No reflash needed.
+The starting list loads once, on the first restart. After that, nothing here needs a reflash.
 
-Notifications link to a dashboard page at `/home-dashboard/chores`. That dashboard is not included, so change the link to a page of your own.
+**With the dashboard (recommended):** `dashboard_chores.yaml` has a Chores page for approvals and prizes, and an Edit chores page for chores, prizes, PINs and streak rules.
+
+1. Go to **Settings > Dashboards > Add dashboard** and create a new one with the URL `home-dashboard`. The approval notifications open this address.
+2. Open it and choose **Edit > three-dot menu > Raw configuration editor**.
+3. Replace everything with the contents of `dashboard_chores.yaml` and save.
+
+If you renamed the kids, rename them in this file too.
+
+**Without it:** edit the same settings in **Settings > Devices & services > Helpers**, and change `/home-dashboard/chores` in `ha_family_board.yaml` to a page of your own.
 
 ## Privacy
 
 - The screen shows where people are to anyone standing in front of it.
 - The PINs keep siblings out of each other's pages. They are stored as plain text in Home Assistant and are not real security.
 - Before sharing your own version, remove names, phone entity IDs, calendar IDs (they often contain an email address) and `secrets.yaml`.
+
+## License
+
+[MIT](LICENSE)

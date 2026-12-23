@@ -1,0 +1,4198 @@
+# Family Board - optional Home Assistant dashboard with two pages: Chores and Edit chores.
+# Install: Settings > Dashboards > Add dashboard, with the URL "home-dashboard".
+# Open it, choose Edit > three-dot menu > Raw configuration editor, and replace everything with this file.
+# Names must match the ones in ha_family_board.yaml.
+
+views:
+- title: Chores
+  path: chores
+  icon: mdi:clipboard-check
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Waiting for approval
+      icon: mdi:account-check
+    - type: markdown
+      text_only: true
+      content: '{% set n = states.input_select | selectattr(''entity_id'', ''search'', ''input_select.chore_'') | selectattr(''state'', ''eq'', ''pending'') | list | count %}{{ ''Nothing is waiting.'' if n == 0 else n ~ '' waiting for you.'' }}'
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c01
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c01'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c01
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c01
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c02
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c02'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c02
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c02
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c03
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c03'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c03
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c03
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c04
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c04'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c04
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c04
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c05
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c05'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c05
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c05
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c06
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c06'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c06
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c06
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c07
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c07'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c07
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c07
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c08
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c08'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c08
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c08
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c09
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c09'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c09
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c09
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c10
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c10'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c10
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c10
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c11
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c11'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c11
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c11
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c12
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c12'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c12
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c12
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c13
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c13'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c13
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c13
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c14
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c14'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c14
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c14
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c15
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c15'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c15
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c15
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c16
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c16'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c16
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c16
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c17
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c17'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c17
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c17
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c18
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c18'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c18
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c18
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c19
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c19'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c19
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c19
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c20
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c20'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c20
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c20
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c21
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c21'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c21
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c21
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c22
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c22'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c22
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c22
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c23
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c23'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c23
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c23
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_j_c24
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c24'') | list | first | default(none) %}**Jenny: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.j or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c24
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: j
+              chore: c24
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c01
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c01'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c01
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c01
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c02
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c02'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c02
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c02
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c03
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c03'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c03
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c03
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c04
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c04'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c04
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c04
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c05
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c05'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c05
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c05
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c06
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c06'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c06
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c06
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c07
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c07'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c07
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c07
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c08
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c08'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c08
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c08
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c09
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c09'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c09
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c09
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c10
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c10'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c10
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c10
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c11
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c11'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c11
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c11
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c12
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c12'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c12
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c12
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c13
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c13'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c13
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c13
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c14
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c14'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c14
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c14
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c15
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c15'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c15
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c15
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c16
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c16'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c16
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c16
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c17
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c17'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c17
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c17
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c18
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c18'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c18
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c18
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c19
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c19'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c19
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c19
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c20
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c20'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c20
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c20
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c21
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c21'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c21
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c21
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c22
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c22'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c22
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c22
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c23
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c23'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c23
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c23
+              approve: false
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_l_c24
+        state: pending
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c24'') | list | first | default(none) %}**Lucy: {{ c.n if c else ''Deleted chore'' }}** (+{{ (c.l or 0) if c else 0 }})'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Approve
+          icon: mdi:check-bold
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c24
+              approve: true
+        - type: button
+          name: Not yet
+          icon: mdi:close-thick
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_resolve
+            data:
+              kid: l
+              chore: c24
+              approve: false
+    - type: button
+      name: Edit chores and prizes
+      icon: mdi:pencil
+      show_state: false
+      icon_height: 28px
+      grid_options:
+        columns: full
+        rows: 2
+      tap_action:
+        action: navigate
+        navigation_path: /home-dashboard/edit-chores
+  - type: grid
+    cards:
+    - type: heading
+      heading: Jenny
+      icon: mdi:star-circle
+    - type: tile
+      entity: counter.chore_j_points
+      name: Points
+      color: pink
+      features:
+      - type: counter-actions
+        actions:
+        - decrement
+        - increment
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: counter.chore_j_streak
+      name: Streak (days)
+      color: orange
+      grid_options:
+        columns: 6
+    - type: markdown
+      content: '{% set ns = namespace(l=[]) %}{% for c in state_attr(''sensor.chore_catalog'', ''chores'') or [] if c.j is not none and is_state(''input_select.chore_j_'' ~ c.k, ''done'') %}{% set ns.l = ns.l + [c.n] %}{% endfor %}**Done:** {{ ns.l | join('', '') if ns.l else ''nothing yet'' }}'
+    - type: heading
+      heading: Cash in a prize
+      heading_style: subtitle
+      icon: mdi:gift
+    - type: markdown
+      text_only: true
+      content: '{% set b = states(''counter.chore_j_points'') | int(0) %}{% set ns = namespace(l=[]) %}{% for i in range(1, 13) %}{% set p = ''p%02d'' | format(i) %}{% set n = states(''input_text.prize_'' ~ p ~ ''_name'') %}{% set c = states(''input_number.prize_'' ~ p ~ ''_cost'') | int(0) %}{% if n not in ['''', ''unknown'', ''unavailable''] and c > b %}{% set ns.l = ns.l + [(c, n)] %}{% endif %}{% endfor %}{% set x = ns.l | sort | first | default(none) %}{{ ''Next: '' ~ x[1] ~ '' at '' ~ x[0] ~ '' points ('' ~ (x[0] - b) ~ '' to go)'' if x else ''Enough points for every prize!'' }}'
+    - type: tile
+      entity: sensor.prize_p01
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p01_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p01_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p01
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p02
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p02_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p02_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p02
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p03
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p03_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p03_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p03
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p04
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p04_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p04_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p04
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p05
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p05_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p05_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p05
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p06
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p06_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p06_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p06
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p07
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p07_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p07_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p07
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p08
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p08_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p08_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p08
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p09
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p09_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p09_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p09
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p10
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p10_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p10_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p10
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p11
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p11_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p11_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p11
+        confirmation:
+          text: Spend Jenny's points on this prize?
+    - type: tile
+      entity: sensor.prize_p12
+      color: pink
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p12_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_j_points'') | int(0) >= states(''input_number.prize_p12_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: j
+          slot: p12
+        confirmation:
+          text: Spend Jenny's points on this prize?
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lucy
+      icon: mdi:star-circle
+    - type: tile
+      entity: counter.chore_l_points
+      name: Points
+      color: purple
+      features:
+      - type: counter-actions
+        actions:
+        - decrement
+        - increment
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: counter.chore_l_streak
+      name: Streak (days)
+      color: orange
+      grid_options:
+        columns: 6
+    - type: markdown
+      content: '{% set ns = namespace(l=[]) %}{% for c in state_attr(''sensor.chore_catalog'', ''chores'') or [] if c.l is not none and is_state(''input_select.chore_l_'' ~ c.k, ''done'') %}{% set ns.l = ns.l + [c.n] %}{% endfor %}**Done:** {{ ns.l | join('', '') if ns.l else ''nothing yet'' }}'
+    - type: heading
+      heading: Cash in a prize
+      heading_style: subtitle
+      icon: mdi:gift
+    - type: markdown
+      text_only: true
+      content: '{% set b = states(''counter.chore_l_points'') | int(0) %}{% set ns = namespace(l=[]) %}{% for i in range(1, 13) %}{% set p = ''p%02d'' | format(i) %}{% set n = states(''input_text.prize_'' ~ p ~ ''_name'') %}{% set c = states(''input_number.prize_'' ~ p ~ ''_cost'') | int(0) %}{% if n not in ['''', ''unknown'', ''unavailable''] and c > b %}{% set ns.l = ns.l + [(c, n)] %}{% endif %}{% endfor %}{% set x = ns.l | sort | first | default(none) %}{{ ''Next: '' ~ x[1] ~ '' at '' ~ x[0] ~ '' points ('' ~ (x[0] - b) ~ '' to go)'' if x else ''Enough points for every prize!'' }}'
+    - type: tile
+      entity: sensor.prize_p01
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p01_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p01_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p01
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p02
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p02_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p02_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p02
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p03
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p03_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p03_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p03
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p04
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p04_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p04_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p04
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p05
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p05_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p05_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p05
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p06
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p06_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p06_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p06
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p07
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p07_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p07_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p07
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p08
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p08_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p08_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p08
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p09
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p09_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p09_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p09
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p10
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p10_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p10_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p10
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p11
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p11_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p11_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p11
+        confirmation:
+          text: Spend Lucy's points on this prize?
+    - type: tile
+      entity: sensor.prize_p12
+      color: purple
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: template
+        value_template: '{{ states(''input_text.prize_p12_name'') not in ['''', ''unknown'', ''unavailable''] and states(''counter.chore_l_points'') | int(0) >= states(''input_number.prize_p12_cost'') | int(0) > 0 }}'
+      tap_action:
+        action: perform-action
+        perform_action: script.chore_cash_in
+        data:
+          kid: l
+          slot: p12
+        confirmation:
+          text: Spend Lucy's points on this prize?
+  - type: grid
+    cards:
+    - type: heading
+      heading: Solo chores
+      icon: mdi:account
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c01_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c01_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c01'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c01_n_j'') | int(0) + states(''input_number.chore_c01_n_l'') | int(0) + states(''input_number.chore_c01_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c01_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c01_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c01
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c01
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c02_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c02_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c02'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c02_n_j'') | int(0) + states(''input_number.chore_c02_n_l'') | int(0) + states(''input_number.chore_c02_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c02_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c02_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c02
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c02
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c03_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c03_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c03'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c03_n_j'') | int(0) + states(''input_number.chore_c03_n_l'') | int(0) + states(''input_number.chore_c03_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c03_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c03_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c03
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c03
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c04_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c04_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c04'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c04_n_j'') | int(0) + states(''input_number.chore_c04_n_l'') | int(0) + states(''input_number.chore_c04_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c04_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c04_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c04
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c04
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c05_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c05_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c05'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c05_n_j'') | int(0) + states(''input_number.chore_c05_n_l'') | int(0) + states(''input_number.chore_c05_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c05_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c05_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c05
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c05
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c06_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c06_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c06'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c06_n_j'') | int(0) + states(''input_number.chore_c06_n_l'') | int(0) + states(''input_number.chore_c06_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c06_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c06_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c06
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c06
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c07_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c07_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c07'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c07_n_j'') | int(0) + states(''input_number.chore_c07_n_l'') | int(0) + states(''input_number.chore_c07_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c07_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c07_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c07
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c07
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c08_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c08_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c08'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c08_n_j'') | int(0) + states(''input_number.chore_c08_n_l'') | int(0) + states(''input_number.chore_c08_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c08_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c08_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c08
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c08
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c09_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c09_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c09'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c09_n_j'') | int(0) + states(''input_number.chore_c09_n_l'') | int(0) + states(''input_number.chore_c09_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c09_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c09_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c09
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c09
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c10_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c10_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c10'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c10_n_j'') | int(0) + states(''input_number.chore_c10_n_l'') | int(0) + states(''input_number.chore_c10_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c10_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c10_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c10
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c10
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c11_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c11_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c11'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c11_n_j'') | int(0) + states(''input_number.chore_c11_n_l'') | int(0) + states(''input_number.chore_c11_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c11_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c11_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c11
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c11
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c12_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c12_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c12'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c12_n_j'') | int(0) + states(''input_number.chore_c12_n_l'') | int(0) + states(''input_number.chore_c12_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c12_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c12_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c12
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c12
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c13_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c13_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c13'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c13_n_j'') | int(0) + states(''input_number.chore_c13_n_l'') | int(0) + states(''input_number.chore_c13_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c13_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c13_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c13
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c13
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c14_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c14_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c14'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c14_n_j'') | int(0) + states(''input_number.chore_c14_n_l'') | int(0) + states(''input_number.chore_c14_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c14_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c14_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c14
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c14
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c15_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c15_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c15'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c15_n_j'') | int(0) + states(''input_number.chore_c15_n_l'') | int(0) + states(''input_number.chore_c15_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c15_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c15_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c15
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c15
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c16_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c16_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c16'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c16_n_j'') | int(0) + states(''input_number.chore_c16_n_l'') | int(0) + states(''input_number.chore_c16_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c16_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c16_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c16
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c16
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c17_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c17_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c17'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c17_n_j'') | int(0) + states(''input_number.chore_c17_n_l'') | int(0) + states(''input_number.chore_c17_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c17_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c17_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c17
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c17
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c18_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c18_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c18'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c18_n_j'') | int(0) + states(''input_number.chore_c18_n_l'') | int(0) + states(''input_number.chore_c18_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c18_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c18_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c18
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c18
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c19_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c19_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c19'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c19_n_j'') | int(0) + states(''input_number.chore_c19_n_l'') | int(0) + states(''input_number.chore_c19_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c19_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c19_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c19
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c19
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c20_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c20_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c20'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c20_n_j'') | int(0) + states(''input_number.chore_c20_n_l'') | int(0) + states(''input_number.chore_c20_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c20_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c20_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c20
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c20
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c21_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c21_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c21'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c21_n_j'') | int(0) + states(''input_number.chore_c21_n_l'') | int(0) + states(''input_number.chore_c21_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c21_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c21_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c21
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c21
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c22_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c22_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c22'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c22_n_j'') | int(0) + states(''input_number.chore_c22_n_l'') | int(0) + states(''input_number.chore_c22_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c22_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c22_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c22
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c22
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c23_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c23_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c23'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c23_n_j'') | int(0) + states(''input_number.chore_c23_n_l'') | int(0) + states(''input_number.chore_c23_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c23_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c23_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c23
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c23
+            confirmation:
+              text: Open this chore again right now?
+    - type: vertical-stack
+      visibility:
+      - condition: state
+        entity: input_select.chore_c24_who
+        state: Solo
+      - condition: state
+        entity: input_text.chore_c24_name
+        state_not:
+        - ''
+        - unknown
+        - unavailable
+      cards:
+      - type: markdown
+        content: '{% set c = state_attr(''sensor.chore_catalog'', ''chores'') | default([], true) | selectattr(''k'', ''eq'', ''c24'') | list | first | default(none) %}{% if c %}{% set used = states(''input_number.chore_c24_n_j'') | int(0) + states(''input_number.chore_c24_n_l'') | int(0) + states(''input_number.chore_c24_n_p'') | int(0) %}{% set u = as_timestamp(states(''input_datetime.chore_c24_until_j''), 0) %}{% set by = {''j'': ''Jenny'', ''l'': ''Lucy'', ''p'': ''a parent''}.get(states(''input_select.chore_c24_by''), '''') %}**{{ c.n }}**: {% if used >= c.m %}done for {{ ''the week'' if c.f == ''w'' else ''today'' }}{% elif c.c > 0 and now().timestamp() < u %}reopens {{ u | timestamp_custom(''%-I:%M %p'' if (u | timestamp_custom(''%Y%m%d'')) == now().strftime(''%Y%m%d'') else ''%a %-I:%M %p'') }}{% else %}open{% endif %}{{ '' (last: '' ~ by ~ '')'' if used > 0 and by else '''' }}{% endif %}'
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: A parent did it
+          icon: mdi:account-check
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_parent_did
+            data:
+              chore: c24
+            confirmation:
+              text: Mark this as done by a parent? No points are given.
+        - type: button
+          name: Reopen now
+          icon: mdi:lock-open-variant
+          show_state: false
+          icon_height: 28px
+          tap_action:
+            action: perform-action
+            perform_action: script.chore_reopen
+            data:
+              chore: c24
+            confirmation:
+              text: Open this chore again right now?
+- title: Edit chores
+  path: edit-chores
+  icon: mdi:pencil
+  type: sections
+  max_columns: 3
+  subview: true
+  back_path: /home-dashboard/chores
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Wall screen theme
+      icon: mdi:pine-tree
+    - type: entities
+      entities:
+      - entity: input_select.family_board_theme
+        name: Theme
+    - type: heading
+      heading: PINs for the wall screen
+      icon: mdi:lock
+    - type: markdown
+      text_only: true
+      content: 4 digits each. Leave blank for no PIN.
+    - type: entities
+      entities:
+      - entity: input_text.chore_j_pin
+        name: Jenny
+      - entity: input_text.chore_l_pin
+        name: Lucy
+    - type: heading
+      heading: Prizes
+      icon: mdi:gift
+    - type: markdown
+      text_only: true
+      content: Clear a name to delete a prize. A blank one appears for adding the next.
+    - type: entities
+      entities:
+      - entity: input_text.prize_p01_name
+        name: Prize
+      - entity: input_number.prize_p01_cost
+        name: Cost
+      visibility: []
+    - type: entities
+      entities:
+      - entity: input_text.prize_p02_name
+        name: Prize
+      - entity: input_number.prize_p02_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p02_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p01_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p03_name
+        name: Prize
+      - entity: input_number.prize_p03_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p03_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p02_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p04_name
+        name: Prize
+      - entity: input_number.prize_p04_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p04_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p03_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p05_name
+        name: Prize
+      - entity: input_number.prize_p05_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p05_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p04_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p06_name
+        name: Prize
+      - entity: input_number.prize_p06_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p06_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p05_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p07_name
+        name: Prize
+      - entity: input_number.prize_p07_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p07_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p06_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p08_name
+        name: Prize
+      - entity: input_number.prize_p08_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p08_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p07_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p09_name
+        name: Prize
+      - entity: input_number.prize_p09_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p09_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p08_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p10_name
+        name: Prize
+      - entity: input_number.prize_p10_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p10_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p09_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p11_name
+        name: Prize
+      - entity: input_number.prize_p11_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p11_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p10_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      entities:
+      - entity: input_text.prize_p12_name
+        name: Prize
+      - entity: input_number.prize_p12_cost
+        name: Cost
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.prize_p12_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.prize_p11_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: heading
+      heading: Streak rules
+      icon: mdi:fire
+    - type: entities
+      entities:
+      - entity: input_boolean.chore_school_break
+        name: School break
+      - entity: input_number.chore_streak_goal
+        name: Streak goal (% of routines)
+      - entity: input_number.chore_perfect_bonus
+        name: Perfect day bonus
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Chores
+      icon: mdi:broom
+    - type: markdown
+      text_only: true
+      content: |-
+        **Points:** 0 takes a chore off that kid's list. **Name:** clear it to delete the chore; a blank one appears for adding the next.
+
+        **Solo** locks a chore for both girls once one does it. **Together** lets each girl do it.
+
+        **Cooldown:** 0 means none. **Max per day** counts per week for weekly chores. If you raise the max above 1, set a cooldown too.
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c01_name
+        name: Chore
+      - entity: input_number.chore_c01_j
+        name: Jenny points
+      - entity: input_number.chore_c01_l
+        name: Lucy points
+      - entity: input_select.chore_c01_type
+        name: Type
+      - entity: input_select.chore_c01_repeat
+        name: Repeats
+      - entity: input_select.chore_c01_who
+        name: Who can do it
+      - entity: input_number.chore_c01_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c01_max
+        name: Max per day
+      visibility: []
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c02_name
+        name: Chore
+      - entity: input_number.chore_c02_j
+        name: Jenny points
+      - entity: input_number.chore_c02_l
+        name: Lucy points
+      - entity: input_select.chore_c02_type
+        name: Type
+      - entity: input_select.chore_c02_repeat
+        name: Repeats
+      - entity: input_select.chore_c02_who
+        name: Who can do it
+      - entity: input_number.chore_c02_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c02_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c02_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c01_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c03_name
+        name: Chore
+      - entity: input_number.chore_c03_j
+        name: Jenny points
+      - entity: input_number.chore_c03_l
+        name: Lucy points
+      - entity: input_select.chore_c03_type
+        name: Type
+      - entity: input_select.chore_c03_repeat
+        name: Repeats
+      - entity: input_select.chore_c03_who
+        name: Who can do it
+      - entity: input_number.chore_c03_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c03_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c03_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c02_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c04_name
+        name: Chore
+      - entity: input_number.chore_c04_j
+        name: Jenny points
+      - entity: input_number.chore_c04_l
+        name: Lucy points
+      - entity: input_select.chore_c04_type
+        name: Type
+      - entity: input_select.chore_c04_repeat
+        name: Repeats
+      - entity: input_select.chore_c04_who
+        name: Who can do it
+      - entity: input_number.chore_c04_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c04_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c04_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c03_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c05_name
+        name: Chore
+      - entity: input_number.chore_c05_j
+        name: Jenny points
+      - entity: input_number.chore_c05_l
+        name: Lucy points
+      - entity: input_select.chore_c05_type
+        name: Type
+      - entity: input_select.chore_c05_repeat
+        name: Repeats
+      - entity: input_select.chore_c05_who
+        name: Who can do it
+      - entity: input_number.chore_c05_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c05_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c05_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c04_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c06_name
+        name: Chore
+      - entity: input_number.chore_c06_j
+        name: Jenny points
+      - entity: input_number.chore_c06_l
+        name: Lucy points
+      - entity: input_select.chore_c06_type
+        name: Type
+      - entity: input_select.chore_c06_repeat
+        name: Repeats
+      - entity: input_select.chore_c06_who
+        name: Who can do it
+      - entity: input_number.chore_c06_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c06_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c06_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c05_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c07_name
+        name: Chore
+      - entity: input_number.chore_c07_j
+        name: Jenny points
+      - entity: input_number.chore_c07_l
+        name: Lucy points
+      - entity: input_select.chore_c07_type
+        name: Type
+      - entity: input_select.chore_c07_repeat
+        name: Repeats
+      - entity: input_select.chore_c07_who
+        name: Who can do it
+      - entity: input_number.chore_c07_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c07_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c07_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c06_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c08_name
+        name: Chore
+      - entity: input_number.chore_c08_j
+        name: Jenny points
+      - entity: input_number.chore_c08_l
+        name: Lucy points
+      - entity: input_select.chore_c08_type
+        name: Type
+      - entity: input_select.chore_c08_repeat
+        name: Repeats
+      - entity: input_select.chore_c08_who
+        name: Who can do it
+      - entity: input_number.chore_c08_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c08_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c08_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c07_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c09_name
+        name: Chore
+      - entity: input_number.chore_c09_j
+        name: Jenny points
+      - entity: input_number.chore_c09_l
+        name: Lucy points
+      - entity: input_select.chore_c09_type
+        name: Type
+      - entity: input_select.chore_c09_repeat
+        name: Repeats
+      - entity: input_select.chore_c09_who
+        name: Who can do it
+      - entity: input_number.chore_c09_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c09_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c09_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c08_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c10_name
+        name: Chore
+      - entity: input_number.chore_c10_j
+        name: Jenny points
+      - entity: input_number.chore_c10_l
+        name: Lucy points
+      - entity: input_select.chore_c10_type
+        name: Type
+      - entity: input_select.chore_c10_repeat
+        name: Repeats
+      - entity: input_select.chore_c10_who
+        name: Who can do it
+      - entity: input_number.chore_c10_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c10_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c10_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c09_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c11_name
+        name: Chore
+      - entity: input_number.chore_c11_j
+        name: Jenny points
+      - entity: input_number.chore_c11_l
+        name: Lucy points
+      - entity: input_select.chore_c11_type
+        name: Type
+      - entity: input_select.chore_c11_repeat
+        name: Repeats
+      - entity: input_select.chore_c11_who
+        name: Who can do it
+      - entity: input_number.chore_c11_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c11_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c11_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c10_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c12_name
+        name: Chore
+      - entity: input_number.chore_c12_j
+        name: Jenny points
+      - entity: input_number.chore_c12_l
+        name: Lucy points
+      - entity: input_select.chore_c12_type
+        name: Type
+      - entity: input_select.chore_c12_repeat
+        name: Repeats
+      - entity: input_select.chore_c12_who
+        name: Who can do it
+      - entity: input_number.chore_c12_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c12_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c12_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c11_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c13_name
+        name: Chore
+      - entity: input_number.chore_c13_j
+        name: Jenny points
+      - entity: input_number.chore_c13_l
+        name: Lucy points
+      - entity: input_select.chore_c13_type
+        name: Type
+      - entity: input_select.chore_c13_repeat
+        name: Repeats
+      - entity: input_select.chore_c13_who
+        name: Who can do it
+      - entity: input_number.chore_c13_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c13_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c13_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c12_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c14_name
+        name: Chore
+      - entity: input_number.chore_c14_j
+        name: Jenny points
+      - entity: input_number.chore_c14_l
+        name: Lucy points
+      - entity: input_select.chore_c14_type
+        name: Type
+      - entity: input_select.chore_c14_repeat
+        name: Repeats
+      - entity: input_select.chore_c14_who
+        name: Who can do it
+      - entity: input_number.chore_c14_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c14_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c14_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c13_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c15_name
+        name: Chore
+      - entity: input_number.chore_c15_j
+        name: Jenny points
+      - entity: input_number.chore_c15_l
+        name: Lucy points
+      - entity: input_select.chore_c15_type
+        name: Type
+      - entity: input_select.chore_c15_repeat
+        name: Repeats
+      - entity: input_select.chore_c15_who
+        name: Who can do it
+      - entity: input_number.chore_c15_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c15_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c15_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c14_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c16_name
+        name: Chore
+      - entity: input_number.chore_c16_j
+        name: Jenny points
+      - entity: input_number.chore_c16_l
+        name: Lucy points
+      - entity: input_select.chore_c16_type
+        name: Type
+      - entity: input_select.chore_c16_repeat
+        name: Repeats
+      - entity: input_select.chore_c16_who
+        name: Who can do it
+      - entity: input_number.chore_c16_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c16_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c16_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c15_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c17_name
+        name: Chore
+      - entity: input_number.chore_c17_j
+        name: Jenny points
+      - entity: input_number.chore_c17_l
+        name: Lucy points
+      - entity: input_select.chore_c17_type
+        name: Type
+      - entity: input_select.chore_c17_repeat
+        name: Repeats
+      - entity: input_select.chore_c17_who
+        name: Who can do it
+      - entity: input_number.chore_c17_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c17_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c17_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c16_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c18_name
+        name: Chore
+      - entity: input_number.chore_c18_j
+        name: Jenny points
+      - entity: input_number.chore_c18_l
+        name: Lucy points
+      - entity: input_select.chore_c18_type
+        name: Type
+      - entity: input_select.chore_c18_repeat
+        name: Repeats
+      - entity: input_select.chore_c18_who
+        name: Who can do it
+      - entity: input_number.chore_c18_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c18_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c18_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c17_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c19_name
+        name: Chore
+      - entity: input_number.chore_c19_j
+        name: Jenny points
+      - entity: input_number.chore_c19_l
+        name: Lucy points
+      - entity: input_select.chore_c19_type
+        name: Type
+      - entity: input_select.chore_c19_repeat
+        name: Repeats
+      - entity: input_select.chore_c19_who
+        name: Who can do it
+      - entity: input_number.chore_c19_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c19_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c19_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c18_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c20_name
+        name: Chore
+      - entity: input_number.chore_c20_j
+        name: Jenny points
+      - entity: input_number.chore_c20_l
+        name: Lucy points
+      - entity: input_select.chore_c20_type
+        name: Type
+      - entity: input_select.chore_c20_repeat
+        name: Repeats
+      - entity: input_select.chore_c20_who
+        name: Who can do it
+      - entity: input_number.chore_c20_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c20_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c20_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c19_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c21_name
+        name: Chore
+      - entity: input_number.chore_c21_j
+        name: Jenny points
+      - entity: input_number.chore_c21_l
+        name: Lucy points
+      - entity: input_select.chore_c21_type
+        name: Type
+      - entity: input_select.chore_c21_repeat
+        name: Repeats
+      - entity: input_select.chore_c21_who
+        name: Who can do it
+      - entity: input_number.chore_c21_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c21_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c21_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c20_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c22_name
+        name: Chore
+      - entity: input_number.chore_c22_j
+        name: Jenny points
+      - entity: input_number.chore_c22_l
+        name: Lucy points
+      - entity: input_select.chore_c22_type
+        name: Type
+      - entity: input_select.chore_c22_repeat
+        name: Repeats
+      - entity: input_select.chore_c22_who
+        name: Who can do it
+      - entity: input_number.chore_c22_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c22_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c22_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c21_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c23_name
+        name: Chore
+      - entity: input_number.chore_c23_j
+        name: Jenny points
+      - entity: input_number.chore_c23_l
+        name: Lucy points
+      - entity: input_select.chore_c23_type
+        name: Type
+      - entity: input_select.chore_c23_repeat
+        name: Repeats
+      - entity: input_select.chore_c23_who
+        name: Who can do it
+      - entity: input_number.chore_c23_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c23_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c23_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c22_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+    - type: entities
+      grid_options:
+        columns: 12
+      entities:
+      - entity: input_text.chore_c24_name
+        name: Chore
+      - entity: input_number.chore_c24_j
+        name: Jenny points
+      - entity: input_number.chore_c24_l
+        name: Lucy points
+      - entity: input_select.chore_c24_type
+        name: Type
+      - entity: input_select.chore_c24_repeat
+        name: Repeats
+      - entity: input_select.chore_c24_who
+        name: Who can do it
+      - entity: input_number.chore_c24_cool
+        name: Cooldown (hours)
+      - entity: input_number.chore_c24_max
+        name: Max per day
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: input_text.chore_c24_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable
+        - condition: state
+          entity: input_text.chore_c23_name
+          state_not:
+          - ''
+          - unknown
+          - unavailable

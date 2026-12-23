@@ -1371,6 +1371,37 @@ script:
           - action: script.chore_release
             data: { kid: "{{ kid }}", chore: "{{ chore }}" }
 
+  chore_cash_in:
+    alias: Chores - Cash in a prize
+    description: Subtracts a prize's cost from a kid's points. Does nothing if she doesn't have enough.
+    icon: mdi:gift
+    mode: queued
+    fields:
+      kid: { description: "j (Jenny) or l (Lucy)", example: j }
+      slot: { description: "Prize slot, p01 to p12", example: p01 }
+    variables:
+      who: "{{ 'Jenny' if kid == 'j' else 'Lucy' }}"
+      bank: "counter.chore_{{ kid }}_points"
+      balance: "{{ states('counter.chore_' ~ kid ~ '_points') | int(0) }}"
+      cost: "{{ states('input_number.prize_' ~ slot ~ '_cost') | int(0) }}"
+      prize: "{{ states('input_text.prize_' ~ slot ~ '_name') }}"
+    sequence:
+      - if: "{{ cost > 0 and balance >= cost }}"
+        then:
+          - action: counter.set_value
+            target: { entity_id: "{{ bank }}" }
+            data: { value: "{{ balance - cost }}" }
+          - action: logbook.log
+            data:
+              name: Chore prize
+              message: "{{ who }} cashed in {{ cost }} points for: {{ prize }}"
+              entity_id: "{{ bank }}"
+        else:
+          - action: persistent_notification.create
+            data:
+              title: Prize not cashed in
+              message: "{{ who }} has {{ balance }} points. '{{ prize }}' costs {{ cost }}."
+
   chore_load_starting_list:
     alias: Chores - Load the starting list
     description: Overwrites the chore and prize lists with the original starting list.
