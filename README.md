@@ -6,6 +6,8 @@ A 7-inch touchscreen for the wall that shows today's calendar, where the parents
 
 All names, entity IDs and data here are examples.
 
+**Jump to:** [Dependencies](#dependencies) · [Install](#install) · [Family locator](#family-locator) · [Themes](#themes) · [How chores work](#how-chores-work) · [Troubleshooting](#troubleshooting) · [Known limits](#known-limits)
+
 ## What it does
 
 - **Calendar:** today's events on the Home screen, with a Today page for the next few days. Events with "private" in the title never show.
@@ -243,6 +245,37 @@ For example, to add a birthday theme for March 14:
 
 Keep real birthdays and names out of any copy you share publicly.
 
+## How chores work
+
+### Types of chores
+
+| Setting | What it means |
+|---|---|
+| **Routine** | Points are added as soon as she taps it. Tapping it again undoes it. |
+| **Needs approval** | Turns amber and sends both parents a notification. Points are added when a parent approves. |
+| **Together** | Both kids can do it. |
+| **Solo** | Whoever claims it first gets it, and it locks for the other kid. |
+| **Cooldown** | Hours before it can be done again, such as 4 hours for feeding pets. The clock starts when she claims it, not when it's approved. |
+| **Max per day** | How many times it can be done in a day, or in a week for weekly chores. On Solo chores, both kids share the limit. |
+
+On Solo chores, the dashboard also has **A parent did it**, which uses up a turn without giving points, and **Reopen now**, which ends the wait early.
+
+### Streaks and bonuses
+
+Every night at 11:55 PM, Home Assistant checks each kid's routines for the day.
+
+- **Keeping a streak:** she needs at least half of that day's routines, rounded up. Change the percentage with **Streak goal**.
+- **Perfect day:** finishing all of them adds 2 points. Change it with **Perfect day bonus**.
+- **Streak bonuses:** +5 points at 3 days, +15 at 7 days and +50 at 30 days. Each is paid once per streak.
+- **What counts:** routines that repeat every day, plus school-day and school-night ones on their days. Weekly, as-needed, Solo and approval chores don't count.
+- **School break:** while the switch is on, school-day and school-night routines don't count.
+
+The check also clears the day's check marks. Weekly chores clear on Sunday night. Anything tapped after 11:55 PM counts toward the next day.
+
+### Prizes
+
+Set prizes and their costs on the Edit chores page. A prize a kid can afford appears on the Chores page; tap it to spend her points.
+
 ## Editing chores and prizes
 
 The starting list loads once, on the first restart. After that, nothing here needs a reflash.
@@ -256,6 +289,29 @@ The starting list loads once, on the first restart. After that, nothing here nee
 If you renamed the kids, rename them in this file too.
 
 **Without it:** edit the same settings in **Settings > Devices & services > Helpers**, and change `/home-dashboard/chores` in `ha_family_board.yaml` to a page of your own.
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| Tapping a chore does nothing | Turn on **Allow the device to perform Home Assistant actions** under **Settings > Devices & services > ESPHome > Family Board > Configure**. |
+| Everything is blank or unavailable | Check that the folder name matches `configuration.yaml`. This guide uses `package`; many setups use `packages`. Then restart Home Assistant. |
+| The calendar says "Waiting for Home Assistant" | Check the three calendar IDs in `ha_family_board.yaml`, and remove any you don't have. |
+| An update disappears and the old version comes back | Keep the board plugged in for at least a minute after updating, or it goes back to the previous version. |
+| The picture shimmers or drifts | In `family-board.yaml`, lower `pclk_frequency` from 30MHz to 26.67MHz, then to 20MHz if needed. |
+| The board keeps restarting | Leave the `psram` speed at 80MHz. Some of these boards can't run at 120MHz. |
+| Locations are old | Check the location and background permissions for the Companion app on that phone. |
+| The weather theme doesn't match outside | New weather has to last 10 minutes first. Also check that the theme is on **Auto** or **Weather**. |
+
+## Known limits
+
+- **Not yet tested from scratch.** It is new, and so far it runs only in the home it was built for. Nobody has reported a fresh install of this public version. If you try it, please open an issue and say how it went.
+- It is built for exactly two adults and two kids. Changing that means editing both files.
+- It uses miles, Fahrenheit and US holidays, and is in English only.
+- It holds up to 24 chores and 12 prizes.
+- The screen dims from 10 PM to 6:30 AM. Change the times near the top of `family-board.yaml`.
+
+Built with Home Assistant 2026.12.3 and ESPHome 2026.12.2.
 
 ## Privacy
 
