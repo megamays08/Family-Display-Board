@@ -596,12 +596,12 @@ template:
         icon: mdi:home-alert
         # How many things need attention
         state: >
-          {{ [is_state('binary_sensor.leak_sensor_kitchen_sink_moisture', 'on'), is_state('binary_sensor.family_board_crawlspace_risk', 'on'), is_state('binary_sensor.family_board_cellar_humid', 'on'), not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture')] | select | list | count }}
+          {{ [is_state('binary_sensor.leak_sensor_kitchen_sink_moisture', 'on'), is_state('binary_sensor.family_board_crawlspace_risk', 'on'), is_state('binary_sensor.family_board_cellar_humid', 'on'), states['binary_sensor.leak_sensor_kitchen_sink_moisture'] is not none and not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture')] | select | list | count }}
         attributes:
           # v1|dot (g, a, r)|title|details|weather notice
           line: >
             {% set leak = is_state('binary_sensor.leak_sensor_kitchen_sink_moisture', 'on') %}
-            {% set lost = not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture') %}
+            {% set lost = states['binary_sensor.leak_sensor_kitchen_sink_moisture'] is not none and not has_value('binary_sensor.leak_sensor_kitchen_sink_moisture') %}
             {% set risk = is_state('binary_sensor.family_board_crawlspace_risk', 'on') %}
             {% set humid = is_state('binary_sensor.family_board_cellar_humid', 'on') %}
             {% set n = [leak, risk, humid, lost] | select | list | count %}
@@ -618,11 +618,12 @@ template:
             {% macro air(x) %}{{ states('sensor.' ~ x ~ '_sensor_temperature') | float(0) | round(0) | int }}°, {{ states('sensor.' ~ x ~ '_sensor_humidity') | float(0) | round(0) | int }}%{% endmacro %}
             {% set d = state_attr('climate.downstairs_thermostat', 'current_temperature') or state_attr('climate.downstairs', 'current_temperature') %}
             {% set u = state_attr('climate.upstairs_thermostat', 'current_temperature') or state_attr('climate.upstairs_2', 'current_temperature') %}
-            {% set parts = ['Kitchen sink WET' if leak else 'Kitchen leak sensor offline' if lost else 'Kitchen sink dry']
-               + (['Cellar ' ~ air('cellar') ~ (' (humid)' if humid else '')] if has_value('sensor.cellar_sensor_humidity') else ['Cellar offline'])
-               + (['Crawlspace ' ~ air('crawlspace') ~ (' (risk)' if risk else '')] if has_value('sensor.crawlspace_sensor_humidity') else ['Crawlspace offline'])
+            {# Sensors you don't have are left out #}
+            {% set parts = (['Kitchen sink WET' if leak else 'Kitchen leak sensor offline' if lost else 'Kitchen sink dry'] if states['binary_sensor.leak_sensor_kitchen_sink_moisture'] is not none else [])
+               + (['Cellar ' ~ air('cellar') ~ (' (humid)' if humid else '')] if has_value('sensor.cellar_sensor_humidity') else ['Cellar offline'] if states['sensor.cellar_sensor_humidity'] is not none else [])
+               + (['Crawlspace ' ~ air('crawlspace') ~ (' (risk)' if risk else '')] if has_value('sensor.crawlspace_sensor_humidity') else ['Crawlspace offline'] if states['sensor.crawlspace_sensor_humidity'] is not none else [])
                + (['Down ' ~ d | round(0) | int ~ '°, up ' ~ u | round(0) | int ~ '°'] if d is number and u is number else []) %}
-            {{ 'v1|' ~ ('r' if leak else 'a' if n else 'g') ~ '|' ~ ('House: water leak' if leak else 'House: all clear' if n == 0 else 'House: 1 thing to check' if n == 1 else 'House: ' ~ n ~ ' things to check') ~ '|' ~ parts | join('    ') ~ '|' ~ ns.t }}
+            {{ 'v1|' ~ ('r' if leak else 'a' if n else 'g') ~ '|' ~ ('House: water leak' if leak else 'House: no sensors set up' if n == 0 and not parts else 'House: all clear' if n == 0 else 'House: 1 thing to check' if n == 1 else 'House: ' ~ n ~ ' things to check') ~ '|' ~ parts | join('    ') ~ '|' ~ ns.t }}
           # Banners: v1, then per alert |color (r, a)^id^title^details. A new id shows again after "Got it".
           alerts: >
             {% set l = states['binary_sensor.leak_sensor_kitchen_sink_moisture'] %}

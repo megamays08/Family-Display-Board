@@ -49,9 +49,9 @@ Nothing here is installed by the package. Set up what you need first, then match
 |---|---|---|
 | Live backyard weather | A weather station with temperature, wind and rain sensors | The forecast is used |
 | Weather warnings | [Weather Alerts](https://github.com/custom-components/weatheralerts) (community integration, US only) | No warnings shown |
-| Water leak banner | Any leak sensor | The house line on the Today page always says there is something to check |
+| Water leak banner | Any leak sensor | No banner; left off the Today page |
 | Crawlspace banner | A binary sensor of your own that turns on when condensation is likely | No banner |
-| Cellar and crawlspace readings | Temperature and humidity sensors | Listed as "offline" on the Today page |
+| Cellar and crawlspace readings | Temperature and humidity sensors | Left off the Today page |
 | Thermostat readings | Two `climate` entities | Left off the Today page |
 
 **Not needed:** chores, points, prizes, streaks and PINs work with only the package and the screen. The dashboard uses no custom cards.
